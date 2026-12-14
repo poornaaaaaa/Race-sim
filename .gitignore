@@ -1,0 +1,14 @@
+# Rebuilt by `npm install`
+node_modules/
+
+# Build output
+dist/
+
+# macOS folder metadata
+.DS_Store
+
+# Personal or secret settings
+.claude/settings.local.json
+.env*
+
+*.log
