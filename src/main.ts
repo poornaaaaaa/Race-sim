@@ -7,6 +7,7 @@ import { createChampionship } from "./championship";
 import cameraData from "./data/camera.json";
 import carParams from "./data/cars/car01.json";
 import championshipData from "./data/championship.json";
+import gamepadData from "./data/gamepad.json";
 import graphicsData from "./data/graphics.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
@@ -14,6 +15,7 @@ import raceData from "./data/race.json";
 import soundData from "./data/sound.json";
 import worldData from "./data/world.json";
 import { createGame, startOf, type RaceChoice } from "./game";
+import { combine, createGamepad, type PadButton } from "./input/gamepad";
 import { createKeyboard } from "./input/keyboard";
 import { createReverseAssist } from "./input/reverse";
 import { createLapSession } from "./lapSession";
@@ -47,6 +49,7 @@ import { createHud } from "./ui/hud";
 import { createLapTimes } from "./ui/lapTimes";
 import { createLightPanel } from "./ui/lightPanel";
 import { createMiniMap } from "./ui/miniMap";
+import { pressInMenu } from "./ui/padMenu";
 import { createRaceBoard } from "./ui/raceBoard";
 import { createResults } from "./ui/results";
 import { createStartLights } from "./ui/startLights";
@@ -128,6 +131,23 @@ const miniMap = world && createMiniMap(document.body, world.track, colours);
 const lapTimes = world && createLapTimes(document.body);
 const raceBoard = createRaceBoard(document.body, everyone, playerIndex);
 const startLights = createStartLights(document.body);
+// Buttons of a gamepad that do something while driving. In a menu, they use that.
+const padCommands: Partial<Record<PadButton, () => void>> = {
+  start: () => openMenu(true),
+  select: () => begin(game.restart),
+  y: view.toggleCamera,
+};
+const gamepad = createGamepad(
+  gamepadData,
+  (button) => {
+    sound.wake();
+    if (!pressInMenu(button)) padCommands[button]?.();
+  },
+  () => {
+    // The battery is empty or the cable is out. Do not let the car drive on.
+    if (!document.querySelector("dialog[open]")) openMenu(true);
+  },
+);
 const menu =
   world &&
   createStartMenu(
@@ -135,6 +155,7 @@ const menu =
     tracks,
     trackId,
     { ...raceData, ...arrival, levels: Object.keys(raceData.levels) },
+    gamepad.isConnected,
     {
       startRace: (id, choice) => open(id, { mode: "race", ...choice }),
       driveAlone: (id, choice) => open(id, { mode: "alone", ...choice }),
@@ -169,7 +190,7 @@ const championshipTable = createChampionshipTable(
 );
 // Closing the page after the finish must not lose the points.
 window.addEventListener("pagehide", scoreRace);
-const readInput = createKeyboard({
+const readKeys = createKeyboard({
   KeyR: () => begin(game.restart),
   Escape: () => openMenu(true),
   KeyC: view.toggleCamera,
@@ -243,12 +264,14 @@ function step(dt: number): void {
   }
   // After the finish the computer drives, and its laps are not yours.
   const isFinished = playerFinished();
-  game.step(assistReverse(readInput(), game.current(), dt), dt);
+  const pedals = combine(readKeys(), gamepad.read());
+  game.step(assistReverse(pedals, game.current(), dt), dt);
   if (!isFinished) lapSession?.step(game.current(), dt);
   debug.countStep();
 }
 
 function render(alpha: number, sinceLastFrame: number): void {
+  gamepad.poll();
   const frameTime = menu?.isOpen() || championshipTable.isOpen() ? 0 : sinceLastFrame;
   const current = game.current();
   const input = game.input();

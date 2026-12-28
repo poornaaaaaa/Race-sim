@@ -11,6 +11,11 @@ export interface SoundPlayer {
   /** Your own car, and the others in an order that never changes. */
   update: (input: SoundInput, rivals?: RivalInput[]) => void;
   toggleMute: () => void;
+  /**
+   * Tries to start the sound. Keys and clicks do that by themselves, but the
+   * buttons of a gamepad send no events.
+   */
+  wake: () => void;
   /** Silent while the game waits, or one long note would be left. */
   setPaused: (isPaused: boolean) => void;
 }
@@ -68,6 +73,7 @@ export function createSoundPlayer(
       isMuted = !isMuted;
       mixer?.setMuted(isMuted || isPaused);
     },
+    wake: start,
     setPaused: (value) => {
       isPaused = value;
       mixer?.setMuted(isMuted || isPaused);

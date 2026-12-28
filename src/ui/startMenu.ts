@@ -15,12 +15,26 @@ export interface MenuActions {
   continue: () => void;
 }
 
+const KEY_HELP =
+  "Drive with W A S D or the arrow keys. R restarts, and Esc opens this menu.";
+
+function padHelp(): string {
+  // Browsers do not count a gamepad as "the user did something".
+  const needsKey = !navigator.userActivation?.hasBeenActive;
+  return (
+    "Steer with the left stick, and use the triggers as pedals. Y changes the " +
+    "camera, Select restarts, and Start opens this menu." +
+    (needsKey ? " For sound, press any key once." : "")
+  );
+}
+
 /** Adds the menu. The game waits while it is open. */
 export function createStartMenu(
   container: HTMLElement,
   tracks: Record<string, Track>,
   trackId: string, // the one that is open now
   options: { lapChoices: number[]; laps: number; levels: string[]; level: string },
+  hasGamepad: () => boolean,
   actions: MenuActions,
 ): StartMenu {
   // A dialog keeps the Tab key inside it and gives the focus back afterwards.
@@ -73,8 +87,10 @@ export function createStartMenu(
 
   const help = document.createElement("p");
   help.className = "menu-help";
-  help.textContent =
-    "Drive with W A S D or the arrow keys. R restarts, and Esc opens this menu.";
+  const showHelp = () => (help.textContent = hasGamepad() ? padHelp() : KEY_HELP);
+  // A browser only shows a gamepad once one of its buttons was pressed.
+  window.addEventListener("gamepadconnected", showHelp);
+  window.addEventListener("gamepaddisconnected", showHelp);
   plate.append(circuits, title, length, form, help);
 
   // Esc closes a dialog by itself. That means "continue", if there is a game.
@@ -87,6 +103,7 @@ export function createStartMenu(
     isOpen: () => dialog.open,
     open(canContinue) {
       goOn.hidden = !canContinue;
+      showHelp();
       if (!dialog.open) dialog.showModal();
       (canContinue ? goOn : race).focus();
     },

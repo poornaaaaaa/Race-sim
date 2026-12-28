@@ -46,6 +46,24 @@ Then open the address it prints, usually http://localhost:5173.
 | H | Show or hide the race display, the lap times, the race order and the mini-map |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
+A **gamepad** works too, in the menus as well. Press any of its buttons first, so
+that the browser shows it to the game. How far you push counts, so you can steer a
+little or use half the throttle.
+
+| Gamepad | Action |
+|---|---|
+| Left stick | Steer |
+| Right trigger | Accelerate |
+| Left trigger | Brake. Hold it when stopped to drive backwards |
+| Start | Open the menu, or go on driving |
+| Select | The same as R |
+| Y | Switch the camera |
+| D-pad or stick, A, B | Move, press and go back in a menu |
+
+These are the names on most gamepads, but yours may have other ones at the same
+places. Browsers block sound until you press a key or click once. The dead zone and
+the steering curve are in `src/data/gamepad.json`.
+
 ## Racing
 
 The game opens with a menu. Choose a track, the number of laps and how fast the
