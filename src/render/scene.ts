@@ -26,7 +26,7 @@ export function createView(container: HTMLElement): View {
   container.appendChild(renderer.domElement);
 
   addGround(scene);
-  addLight(scene);
+  addLights(scene);
 
   function follow(x: number, z: number, heading: number): void {
     // (sin, cos) of the heading points forwards, so subtracting it goes back.
@@ -82,10 +82,14 @@ function addGround(scene: THREE.Scene): void {
   scene.add(grid);
 }
 
-function addLight(scene: THREE.Scene): void {
+function addLights(scene: THREE.Scene): void {
   // Shines from this position towards (0, 0, 0), like the sun. The uneven
   // numbers give each visible side of the box a different brightness.
-  const sun = new THREE.DirectionalLight("#ffffff", 3);
+  const sun = new THREE.DirectionalLight("#ffffff", 2);
   sun.position.set(5, 10, -3);
   scene.add(sun);
+
+  // Soft light from every direction. With the sun alone, any side of the box
+  // facing away from it is completely black.
+  scene.add(new THREE.HemisphereLight("#ffffff", "#8a9a8a", 1.5));
 }
