@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import carParams from "../../data/cars/car01.json";
 import raceData from "../../data/race.json";
+import canyon from "../../data/tracks/canyon.json";
 import harbour from "../../data/tracks/harbour.json";
 import loop from "../../data/tracks/track01.json";
 import worldData from "../../data/world.json";
@@ -88,6 +89,7 @@ describe("the race", () => {
   it.each([
     ["easy", harbour],
     ["medium", harbour],
+    ["hard", canyon],
     ["hard", harbour],
     ["easy", loop],
     ["medium", loop],
