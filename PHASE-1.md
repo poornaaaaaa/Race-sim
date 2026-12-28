@@ -122,7 +122,7 @@ real one.
     circle of about 29.9 m radius
   - Steering at a standstill does not turn the car
 - **Done when:**
-  - [ ] The front wheels point right when I press D, and the car follows them
+  - [x] The front wheels point right when I press D, and the car follows them
   - [ ] At 60 m/s the car still turns impossibly well. I can say what is missing
   - [ ] I can explain why a longer car needs more room to turn
 

@@ -3,17 +3,20 @@ import * as THREE from "three";
 /** What the rest of the app needs in order to add objects and draw them. */
 export interface View {
   scene: THREE.Scene;
-  /** Puts the camera behind an object at (x, z) that faces heading. */
+  /** Points the camera at an object at (x, z) that faces heading. */
   follow: (x: number, z: number, heading: number) => void;
+  /** Switches between the chase camera and the top-down one. */
+  toggleCamera: () => void;
   render: () => void;
 }
 
 // Reaching top speed takes well over 1 km, so leave plenty of room.
 const GROUND_SIZE = 10_000; // metres
-const GRID_SQUARE = 5; // metres, so the 5 m box is exactly one square long
+const GRID_SQUARE = 5; // metres, so the 5 m car is exactly one square long
 
-const CAMERA_DISTANCE = 10; // metres behind the box
-const CAMERA_HEIGHT = 4; // metres above the ground
+const CHASE_DISTANCE = 10; // metres behind the car
+const CHASE_HEIGHT = 4; // metres above the ground
+const TOP_DOWN_HEIGHT = 40; // metres above the ground
 
 export function createView(container: HTMLElement): View {
   const scene = new THREE.Scene();
@@ -29,12 +32,28 @@ export function createView(container: HTMLElement): View {
   addGround(scene);
   addLights(scene);
 
+  let isTopDown = false;
+
+  function toggleCamera(): void {
+    isTopDown = !isTopDown;
+  }
+
   function follow(x: number, z: number, heading: number): void {
+    if (isTopDown) {
+      // Looking straight down, "up" cannot also be the up direction on screen,
+      // so use +Z. The view does not turn with the car, which shows its path.
+      camera.up.set(0, 0, 1);
+      camera.position.set(x, TOP_DOWN_HEIGHT, z);
+      camera.lookAt(x, 0, z);
+      return;
+    }
+
+    camera.up.set(0, 1, 0);
     // (sin, cos) of the heading points forwards, so subtracting it goes back.
     camera.position.set(
-      x - Math.sin(heading) * CAMERA_DISTANCE,
-      CAMERA_HEIGHT,
-      z - Math.cos(heading) * CAMERA_DISTANCE,
+      x - Math.sin(heading) * CHASE_DISTANCE,
+      CHASE_HEIGHT,
+      z - Math.cos(heading) * CHASE_DISTANCE,
     );
     camera.lookAt(x, 1, z);
   }
@@ -60,7 +79,7 @@ export function createView(container: HTMLElement): View {
   window.addEventListener("resize", resize);
   resize();
 
-  return { scene, follow, render };
+  return { scene, follow, toggleCamera, render };
 }
 
 function addGround(scene: THREE.Scene): void {

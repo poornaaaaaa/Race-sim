@@ -6,7 +6,7 @@ engine or game framework.
 
 ![A box driving around a grid, with a debug panel showing its speed](docs/phase-0.gif)
 
-It is at an early stage. Right now the car is a box on a flat grid.
+It is at an early stage. Right now the car is a box with four wheels on a flat grid.
 
 ## How to run it
 
@@ -33,6 +33,7 @@ Then open the address it prints, usually http://localhost:5173.
 | S or Down | Brake |
 | A, D or Left, Right | Steer |
 | R | Back to the start |
+| C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
