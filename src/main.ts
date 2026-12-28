@@ -27,7 +27,9 @@ import {
 import { chooseTrack } from "./tracks";
 import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
+import { createHud } from "./ui/hud";
 import { createLightPanel } from "./ui/lightPanel";
+import { toKmh } from "./ui/units";
 
 // A copy, because the tuning sliders change it while the car drives.
 const params: CarParams = { ...carParams };
@@ -63,10 +65,12 @@ createLightPanel(document.body, structuredClone(lightData), (daylight) => {
   trackside?.setNight(daylight.isNight);
 });
 const sound = createSoundPlayer(soundData);
+const hud = createHud(document.body, params.shiftUpRpm);
 const readInput = createKeyboard({
   KeyR: reset,
   KeyC: view.toggleCamera,
   KeyM: sound.toggleMute,
+  KeyH: hud.toggle,
 });
 const debug = createDebugPanel(document.body, params);
 
@@ -114,6 +118,15 @@ function render(alpha: number, frameTime: number): void {
     frameTime,
   );
   view.render();
+  const speed = Math.hypot(current.vx, current.vz);
+  hud.update({
+    speedKmh: toKmh(speed),
+    gear: current.gear,
+    rpm: forces.rpm,
+    throttle: input.throttle,
+    brake: input.brake,
+  });
+
   const slip = Math.max(
     Math.abs(forces.front.slip),
     Math.abs(forces.rear.slip),
@@ -122,7 +135,7 @@ function render(alpha: number, frameTime: number): void {
     rpm: forces.rpm,
     // The engine goes quiet for a moment during a gear shift.
     throttle: current.shiftTimer > 0 ? 0 : input.throttle,
-    squeal: squealLevel(slip, Math.hypot(current.vx, current.vz)),
+    squeal: squealLevel(slip, speed),
   });
   debug.update(current, input, forces, world?.track);
 }
