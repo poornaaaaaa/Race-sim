@@ -1,12 +1,10 @@
 import * as THREE from "three";
 import { drawTexture } from "./canvas";
 
-// The body has the colour of the dot on the mini-map. The rest is from STYLE.md.
-const PAINT = "#ff5a3c";
+// These are from STYLE.md. The colour of the body is in src/data/race.json.
 const NIGHT = "#0c0f26";
 const WHITE = "#f4f8ff";
 
-const NUMBER = "58";
 const SPONSOR = "SALTLIGHT"; // invented
 
 /**
@@ -14,10 +12,10 @@ const SPONSOR = "SALTLIGHT"; // invented
  * edges meet under the car, and its middle is the top. This is UV mapping: every
  * corner of the shape knows which place of the picture belongs to it.
  */
-export function drawLivery(): THREE.Texture {
+export function drawLivery(paint: string): THREE.Texture {
   const [width, height] = [512, 512];
   const texture = drawTexture(width, height, (pen) => {
-    pen.fillStyle = PAINT;
+    pen.fillStyle = paint;
     pen.fillRect(0, 0, width, height);
     // The same on both sides: dark underneath, with a thin white line above it.
     for (const isRight of [false, true]) {
@@ -35,8 +33,8 @@ export function drawLivery(): THREE.Texture {
 }
 
 /** The start number, for the fin. */
-export function drawNumber(): THREE.Texture {
-  return drawSign(256, 180, NUMBER, WHITE, 170);
+export function drawNumber(number: string): THREE.Texture {
+  return drawSign(256, 180, number, WHITE, 170);
 }
 
 /** The name on the back of the rear wing, which is what you see all the time. */

@@ -177,6 +177,27 @@ export function createWholeCar(axles: {
 }
 
 /** Joins shapes, so that everything with one material is one draw call. */
+/**
+ * Joins parts of different colours into one shape. Every corner remembers its
+ * colour, so one material can draw them all, in a single order to the graphics
+ * card.
+ */
+export function mergeColoured(
+  parts: { shape: THREE.BufferGeometry; colour: string }[],
+): THREE.BufferGeometry {
+  return merge(
+    parts.map(({ shape, colour }) => {
+      const coloured = shape.clone();
+      const { r, g, b } = new THREE.Color(colour);
+      const { count } = shape.getAttribute("position");
+      const colours = Array.from({ length: count }, () => [r, g, b]).flat();
+      const attribute = new THREE.Float32BufferAttribute(colours, 3);
+      coloured.setAttribute("color", attribute);
+      return coloured;
+    }),
+  );
+}
+
 function merge(shapes: THREE.BufferGeometry[]): THREE.BufferGeometry {
   // Some shapes share corners between triangles and some do not. They can only
   // be joined if they all work in the same way.

@@ -6,6 +6,7 @@ import carParams from "./data/cars/car01.json";
 import graphicsData from "./data/graphics.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
+import raceData from "./data/race.json";
 import soundData from "./data/sound.json";
 import worldData from "./data/world.json";
 import { createKeyboard } from "./input/keyboard";
@@ -69,7 +70,7 @@ const lapSession = world && createLapSession(track, bestLap, isOriginalCar);
 const cameraSettings = { ...cameraData }; // its sliders change this copy
 const view = createView(document.body, cameraSettings, isPractice);
 createCameraPanel(document.body, cameraSettings);
-const car = addCar(view.scene, params);
+const car = addCar(view.scene, params, raceData.player);
 const ghostCar = addGhostCar(view.scene, params);
 const tyreEffects = addTyreEffects(view.scene, params);
 

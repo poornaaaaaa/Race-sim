@@ -5,6 +5,7 @@ import { createArrow, type Arrow } from "./arrow";
 import {
   createBody,
   createWheel,
+  mergeColoured,
   FIN_SIGN,
   FRONT_WHEEL,
   REAR_WHEEL,
@@ -22,7 +23,22 @@ const TILT = 0.004;
 const BRAKE_LIGHT = 14;
 const REAR_LIGHT = 0.8;
 
+const CARBON = "#15171c";
+const WHITE = "#dfe4ee";
+const COCKPIT = "#050608";
+const RUBBER = "#1b1c1f";
+const METAL = "#8b919e";
+const RING = "#19c8ff";
+
 const TRAVEL_SECONDS = 0.3; // the line reaches where the car will be by then
+
+/** What makes one car look different from another. */
+export interface CarLook {
+  colour: string;
+  number: string;
+  /** Fewer, larger parts, for cars that you never see from very close. */
+  isSimple?: boolean;
+}
 
 export interface CarModel {
   /** Positive wheelAngle points the front wheels left, like in the sim. */
@@ -37,19 +53,21 @@ export interface CarModel {
   showForces: (forces: CarForces) => void;
   /** Shows or hides the arrows and the travel line. */
   setArrows: (areVisible: boolean) => void;
+  setVisible: (isVisible: boolean) => void;
 }
 
 /** Adds an open-wheel car, with the axles where the physics has them. */
 export function addCar(
   scene: THREE.Scene,
   axles: { frontAxleDistance: number; rearAxleDistance: number },
+  look: CarLook,
 ): CarModel {
   // Everything goes in one group, so moving the group moves the whole car. Its
   // origin is the car's centre of mass, at ground level.
   const car = new THREE.Group();
   scene.add(car);
 
-  const materials = createMaterials();
+  const materials = createMaterials(look.colour);
   const add = (
     parent: THREE.Object3D,
     shape: THREE.BufferGeometry,
@@ -68,20 +86,41 @@ export function addCar(
   car.add(body);
   const shapes = createBody(axles);
   add(body, shapes.paint, materials.paint);
-  add(body, shapes.carbon, materials.carbon);
-  add(body, shapes.accent, materials.accent);
-  add(body, shapes.dark, materials.dark);
-  add(body, shapes.helmet, materials.accent);
+  if (look.isSimple) {
+    const rest = mergeColoured([
+      { shape: shapes.carbon, colour: CARBON },
+      { shape: shapes.accent, colour: WHITE },
+      { shape: shapes.dark, colour: COCKPIT },
+      { shape: shapes.helmet, colour: WHITE },
+    ]);
+    add(body, rest, materials.mixed);
+  } else {
+    add(body, shapes.carbon, materials.carbon);
+    add(body, shapes.accent, materials.accent);
+    add(body, shapes.dark, materials.dark);
+    add(body, shapes.helmet, materials.accent);
+  }
   add(body, shapes.light, materials.light);
-  addSigns(body);
+  addSigns(body, look.number);
 
   function addWheels(z: number, size: { width: number; offset: number }) {
     const { tyre, rim, ring } = createWheel(size.width);
+    const whole =
+      look.isSimple &&
+      mergeColoured([
+        { shape: tyre, colour: RUBBER },
+        { shape: rim, colour: METAL },
+        { shape: ring, colour: RING },
+      ]);
     return [1, -1].map((side) => {
       const wheel = new THREE.Group();
-      add(wheel, tyre, materials.rubber);
-      add(wheel, rim, materials.metal);
-      add(wheel, ring, materials.ring);
+      if (whole) {
+        add(wheel, whole, materials.mixed);
+      } else {
+        add(wheel, tyre, materials.rubber);
+        add(wheel, rim, materials.metal);
+        add(wheel, ring, materials.ring);
+      }
       wheel.position.set(side * size.offset, WHEEL_RADIUS, z);
       // Steer first and then roll. In the usual order a turned wheel wobbles.
       wheel.rotation.order = "YXZ";
@@ -166,13 +205,17 @@ export function addCar(
     for (const wheel of frontWheels) wheel.rotation.y = wheelAngle;
   }
 
-  return { place, roll, tilt, setBrakes, showForces, setArrows };
+  function setVisible(isVisible: boolean): void {
+    car.visible = isVisible;
+  }
+
+  return { place, roll, tilt, setBrakes, showForces, setArrows, setVisible };
 }
 
-function createMaterials() {
+function createMaterials(colour: string) {
   return {
     paint: new THREE.MeshPhysicalMaterial({
-      map: drawLivery(),
+      map: drawLivery(colour),
       metalness: 0.15,
       roughness: 0.35,
       clearcoat: 1, // a layer of varnish, which has its own sharp reflection
@@ -180,23 +223,29 @@ function createMaterials() {
     }),
     // Both sides, because the floor and the wings are thin.
     carbon: new THREE.MeshStandardMaterial({
-      color: "#15171c",
+      color: CARBON,
       roughness: 0.4,
       side: THREE.DoubleSide,
     }),
     accent: new THREE.MeshPhysicalMaterial({
-      color: "#dfe4ee",
+      color: WHITE,
       roughness: 0.3,
       clearcoat: 1,
     }),
-    dark: new THREE.MeshStandardMaterial({ color: "#050608", roughness: 0.8 }),
-    rubber: new THREE.MeshStandardMaterial({ color: "#1b1c1f", roughness: 0.9 }),
+    dark: new THREE.MeshStandardMaterial({ color: COCKPIT, roughness: 0.8 }),
+    rubber: new THREE.MeshStandardMaterial({ color: RUBBER, roughness: 0.9 }),
     metal: new THREE.MeshStandardMaterial({
-      color: "#8b919e",
+      color: METAL,
       metalness: 1,
       roughness: 0.3,
     }),
-    ring: new THREE.MeshStandardMaterial({ color: "#19c8ff", roughness: 0.7 }),
+    ring: new THREE.MeshStandardMaterial({ color: RING, roughness: 0.7 }),
+    // For shapes whose corners bring their own colours.
+    mixed: new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.6,
+      side: THREE.DoubleSide,
+    }),
     light: new THREE.MeshStandardMaterial({
       color: "#400000",
       emissive: "#ff0010",
@@ -206,7 +255,7 @@ function createMaterials() {
 }
 
 /** The number on both sides of the fin, and the name on the rear wing. */
-function addSigns(body: THREE.Group): void {
+function addSigns(body: THREE.Group, startNumber: string): void {
   function addSign(
     picture: THREE.Texture,
     { width, height }: { width: number; height: number },
@@ -220,7 +269,7 @@ function addSigns(body: THREE.Group): void {
     return sign;
   }
 
-  const number = drawNumber();
+  const number = drawNumber(startNumber);
   for (const side of [1, -1]) {
     const sign = addSign(number, FIN_SIGN);
     sign.position.set(side * FIN_SIGN.x, FIN_SIGN.y, FIN_SIGN.z);

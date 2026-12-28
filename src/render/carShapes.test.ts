@@ -5,6 +5,7 @@ import {
   createBody,
   createWheel,
   createWholeCar,
+  mergeColoured,
   FRONT_WHEEL,
   REAR_WHEEL,
   WHEEL_RADIUS,
@@ -52,6 +53,19 @@ describe("the shape of the car", () => {
     expect(min.y).toBeCloseTo(0, 3);
     expect(max.x - min.x).toBeCloseTo(car.width, 1);
     expect(max.z).toBeCloseTo(sizeOf(body.carbon).max.z, 1);
+  });
+
+  it("keeps the colour of every part when they become one shape", () => {
+    const { rim, ring } = createWheel(FRONT_WHEEL.width);
+    const both = mergeColoured([
+      { shape: rim, colour: "#ff0000" },
+      { shape: ring, colour: "#0000ff" },
+    ]);
+    const colours = both.getAttribute("color");
+    expect(colours.count).toBe(both.getAttribute("position").count);
+    const last = colours.count - 1;
+    expect([colours.getX(0), colours.getZ(0)]).toEqual([1, 0]);
+    expect([colours.getX(last), colours.getZ(last)]).toEqual([0, 1]);
   });
 
   it("stays far below 50 000 triangles", () => {
