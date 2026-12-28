@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   forwardForces,
+  restingLoads,
   rollingYawRate,
   stepCar,
   type CarParams,
@@ -25,6 +26,11 @@ const params: CarParams = {
   maxWheelAngle: 0.35,
   steerFadeSpeed: 20,
   steerRate: 1.5,
+  tyreB: 12,
+  tyreC: 1.5,
+  minSlipSpeed: 3,
+  frontGrip: 1.6,
+  rearGrip: 1.9,
 };
 
 const atRest: CarState = { x: 0, z: 0, heading: 0, speed: 0, wheelAngle: 0 };
@@ -132,6 +138,15 @@ describe("steering", () => {
     const end = driveToEnd({ ...atRest, speed: 20 }, hold, 1);
     expect(end.speed).toBeCloseTo(20, 3);
     expect(end.wheelAngle).toBeCloseTo(0.175, 4);
+  });
+});
+
+describe("resting loads", () => {
+  it("puts more weight on the axle nearer to the centre of mass", () => {
+    const { front, rear } = restingLoads(params);
+    expect(front).toBeCloseTo(3204.6, 1);
+    expect(rear).toBeCloseTo(3662.4, 1);
+    expect(front + rear).toBeCloseTo(700 * 9.81, 6);
   });
 });
 

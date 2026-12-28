@@ -10,5 +10,10 @@
   "rearAxleDistance": 1.4,
   "maxWheelAngle": 0.35,
   "steerFadeSpeed": 20,
-  "steerRate": 1.5
+  "steerRate": 1.5,
+  "tyreB": 12,
+  "tyreC": 1.5,
+  "minSlipSpeed": 3,
+  "frontGrip": 1.6,
+  "rearGrip": 1.9
 }

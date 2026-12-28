@@ -1,5 +1,6 @@
 import type { DriverInput } from "./driverInput";
 import { moveTowards } from "./math";
+import type { TyreParams } from "./tyre";
 
 const GRAVITY = 9.81; // m/s²
 
@@ -13,7 +14,7 @@ export interface CarState {
 }
 
 /** Settings that stay the same while driving. Loaded from src/data/cars/. */
-export interface CarParams {
+export interface CarParams extends TyreParams {
   mass: number; // kg
   maxEngineForce: number; // N, the limit at low speed
   maxEnginePower: number; // W, the limit at high speed
@@ -26,6 +27,10 @@ export interface CarParams {
   maxWheelAngle: number; // radians, the steering limit at a standstill
   steerFadeSpeed: number; // m/s, where the steering limit has halved
   steerRate: number; // radians per second, how fast the wheels can turn
+
+  // Only the tyre graph uses the grip and tyre settings until Phase 1 Step 4.
+  frontGrip: number; // no unit: sideways force the tyre can give, per N of load
+  rearGrip: number;
 }
 
 /** The forces along the car, in newtons. Positive pushes it forwards. */
@@ -67,6 +72,24 @@ export function forwardForces(
     rolling: -rolling,
     brakes: -brakes,
     total: engine - slowing,
+  };
+}
+
+/**
+ * The weight on each axle in newtons when the car is not speeding up or slowing
+ * down. The axle nearer to the centre of mass carries more, like two people
+ * carrying a plank with a bag on it.
+ */
+export function restingLoads(params: CarParams): {
+  front: number;
+  rear: number;
+} {
+  const { frontAxleDistance, rearAxleDistance } = params;
+  const wheelbase = frontAxleDistance + rearAxleDistance;
+  const weight = params.mass * GRAVITY;
+  return {
+    front: (weight * rearAxleDistance) / wheelbase,
+    rear: (weight * frontAxleDistance) / wheelbase,
   };
 }
 
