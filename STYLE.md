@@ -33,6 +33,15 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - **Grass has mown stripes** of 12 m. They pass by at a steady beat, which makes
   speed easy to see.
 
+## The car
+
+- **Orange-red paint** (`#ff5a3c`), the same colour as its dot on the mini-map, with
+  a dark underside and a thin white line. Wings and floor are carbon black.
+- **White parts** help you see the car at night: rear wing, helmet, mirrors and the
+  tips of the front wing.
+- **A cyan ring with gaps** on every tyre shows that the wheels turn.
+- Number 58, and Saltlight on the rear wing. Both are invented.
+
 ## Fonts
 
 - **Numbers:** our own, drawn as strips of light in `src/ui/digits.ts`. They are
