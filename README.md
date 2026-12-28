@@ -26,6 +26,7 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run dev` | Runs the app while you work on it |
 | `npm test` | Runs the automated tests |
 | `npm run build` | Checks the types and builds the final app |
+| `npm run check-tracks` | Checks every track for corners that are too tight and parts that touch |
 
 ## Controls
 
@@ -50,7 +51,7 @@ water. Add `/?track=track01` to the address for the short test loop.
 **Track editor:** open http://localhost:5173/editor.html. Drag, add and delete
 points, and the road changes as you drag. Corners that are too tight turn red.
 Put an exported file in `src/data/tracks/`, and the game finds it by its file
-name.
+name. Then run `npm run check-tracks`.
 
 ## Sound
 
