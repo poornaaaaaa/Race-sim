@@ -398,6 +398,30 @@ describe("determinism", () => {
     expect(Math.abs(run().x)).toBeGreaterThan(1); // the run really did something
   });
 
+  it("never produces NaN in 60 s of mixed inputs", () => {
+    // A tiny random number generator with a fixed start, so that every run of
+    // this test gets the same "random" inputs.
+    let seed = 1;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+
+    let input = nothing;
+    let state = PARKED;
+    let fastest = 0;
+    for (let i = 0; i < 60 / DT; i++) {
+      if (i % 30 === 0) {
+        input = {
+          throttle: random() < 0.6 ? 1 : random(),
+          brake: random() < 0.2 ? 1 : 0,
+          steer: Math.round(random() * 2 - 1),
+        };
+      }
+      state = stepCar(state, input, params, DT);
+      expect(Object.values(state).every(Number.isFinite)).toBe(true);
+      fastest = Math.max(fastest, Math.hypot(state.vx, state.vz));
+    }
+    expect(fastest).toBeGreaterThan(15); // it really did drive
+  });
+
   it("does not modify the state it is given", () => {
     const start = Object.freeze(rollingAt(10));
     stepCar(start, { throttle: 1, brake: 0, steer: 1 }, params, DT);
