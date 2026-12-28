@@ -11,6 +11,7 @@ import {
   createRace,
   driveToEnd,
   litRedLights,
+  qualifyingOrder,
   standings,
   stepRace,
   type Race,
@@ -68,6 +69,15 @@ describe("the start", () => {
         expect(gap).toBeGreaterThan(carParams.length);
       }
     });
+  });
+
+  it("puts everybody where the grid says", () => {
+    const grid = [PLAYER, 2, 0, 4, 1, 3];
+    const { racers } = createRace({ ...rules, grid });
+    const fromTheFront = [...racers.keys()].sort(
+      (a, b) => racers[b].driven - racers[a].driven,
+    );
+    expect(fromTheFront).toEqual(grid);
   });
 
   it("switches the lights on one by one, and nobody moves before they go out", () => {
@@ -218,5 +228,43 @@ describe("driveToEnd", () => {
   it("stops at some point if a car never finishes", () => {
     const parked = driveToEnd(createRace(rulesFor(loop, "easy", 50)), rules, 0.5);
     expect(parked.clock).toBeLessThan(130);
+  });
+});
+
+describe("qualifying", () => {
+  const { entrants, ...others } = rulesFor(loop, "medium");
+  const everyone = entrants.map((entrant) => ({ ...entrant, isPlayer: false }));
+  const rules = { ...others, entrants: everyone, isQualifying: true };
+  const end = driveToEnd(createRace(rules), rules, DT);
+
+  it("lets everybody drive as if they were alone", () => {
+    const [first] = rules.entrants;
+    const alone = { ...rules, entrants: [first], grid: [0] };
+    const lap = driveToEnd(createRace(alone), alone, DT);
+    expect(end.racers[0].finish).toBe(lap.racers[0].finish);
+  });
+
+  it("times the lap from the line, and not from the start of the run-up", () => {
+    const [best] = qualifyingOrder(end);
+    const { finish = 0, passed } = end.racers[best.index];
+    expect(passed[0]).toBeGreaterThan(3);
+    expect(best.finish).toBeCloseTo(finish - passed[0], 9);
+  });
+
+  it("puts the fastest lap first and those without a time last", () => {
+    const order = qualifyingOrder(end);
+    const times = order.map(({ finish }) => finish ?? 0);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+
+    const fastest = order[0].index;
+    const racers = end.racers.map((racer, i) =>
+      i === fastest ? { ...racer, finish: undefined } : racer,
+    );
+    expect(qualifyingOrder({ ...end, racers }).at(-1)).toEqual({ index: fastest });
+  });
+
+  it("does not start with red lights", () => {
+    expect(createRace(rules).clock).toBe(0);
+    expect(litRedLights(createRace(rules), rules)).toBe(0);
   });
 });

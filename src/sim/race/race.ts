@@ -18,10 +18,16 @@ export interface Entrant {
 /** Everything that stays the same during a race. */
 export interface RaceRules {
   world: World;
-  entrants: Entrant[]; // the first one starts at the front
+  entrants: Entrant[];
+  grid: number[]; // who starts where: the index of an entrant for every place
   laps: number;
   lightsOut: number; // seconds that all five lights stay on
   slipstream: SlipstreamParams;
+  /**
+   * Everybody drives one lap alone, all at the same time and without meeting. The
+   * start is further back, so that they cross the line at full speed.
+   */
+  isQualifying?: boolean;
 }
 
 /** One car during the race. */
@@ -48,6 +54,7 @@ const BEFORE_LIGHTS = 1.5; // seconds to look around
 const GRID_FIRST = 8; // metres behind the start line
 const GRID_SPACING = 8;
 const CHECKPOINT = 50; // metres
+const RUN_UP = 250; // metres before the line, for qualifying
 const COOL_DOWN = 0.6; // the share of the speed after the finish
 const LONGEST_WAIT = 120; // seconds, for the others after the player
 
@@ -55,20 +62,27 @@ const RELEASED: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 /** The place on the grid, in two rows that take turns. */
 export function gridSpot(track: Track, position: number) {
-  const back = GRID_FIRST + GRID_SPACING * position;
-  const { samples, spacing } = track;
-  const steps = Math.round(back / spacing) % samples.length;
-  const sample = samples[(samples.length - steps) % samples.length];
   const side = position % 2 === 0 ? 1 : -1;
-  const point = besideTrack(sample, (side * track.data.roadWidth) / 4);
+  const offset = (side * track.data.roadWidth) / 4;
+  return spotBefore(track, GRID_FIRST + GRID_SPACING * position, offset);
+}
+
+/** A place some metres before the start line. */
+function spotBefore(track: Track, metres: number, offset: number) {
+  const { samples, spacing } = track;
+  const steps = Math.round(metres / spacing) % samples.length;
+  const sample = samples[(samples.length - steps) % samples.length];
+  const point = besideTrack(sample, offset);
   return { ...point, heading: sample.heading, driven: -steps * spacing };
 }
 
-/** Puts all cars on the grid. */
+/** Puts all cars on the grid, or before the line for qualifying. */
 export function createRace(rules: RaceRules): Race {
   const { track } = rules.world;
-  const racers = rules.entrants.map((_, position): Racer => {
-    const { x, z, heading, driven } = gridSpot(track, position);
+  const racers = rules.entrants.map((_, index): Racer => {
+    const { x, z, heading, driven } = rules.isQualifying
+      ? spotBefore(track, RUN_UP, 0)
+      : gridSpot(track, rules.grid.indexOf(index));
     const { offset } = locate(track, { x, z });
     return {
       car: { ...PARKED, x, z, heading },
@@ -80,7 +94,8 @@ export function createRace(rules: RaceRules): Race {
       memory: { lane: offset, stuckFor: 0, backingFor: 0 },
     };
   });
-  return { clock: -startsAfter(rules), racers };
+  // Nobody has to wait for lights in qualifying.
+  return { clock: rules.isQualifying ? 0 : -startsAfter(rules), racers };
 }
 
 function startsAfter({ lightsOut }: RaceRules): number {
@@ -124,7 +139,7 @@ export function stepRace(
       return { input: player, memory: racer.memory };
     }
     const others = race.racers.flatMap((other, k) => {
-      if (k === i) return [];
+      if (k === i || rules.isQualifying) return [];
       const { distance, offset } = places[k];
       const ahead = shortestWay(distance - places[i].distance, track);
       const speed = Math.hypot(other.car.vx, other.car.vz);
@@ -139,7 +154,7 @@ export function stepRace(
   // The best place counts. Two cars ahead do not take away twice as much wind.
   const shelters = race.racers.map(({ car }, i) =>
     race.racers.reduce((most, { car: other }, k) => {
-      if (k === i) return most;
+      if (k === i || rules.isQualifying) return most;
       const { params } = entrants[k];
       return Math.max(most, shelterBehind(car, other, params, rules.slipstream));
     }, 0),
@@ -148,7 +163,7 @@ export function stepRace(
     const params = withShelter(entrants[i].params, shelters[i]);
     return stepWorld(car, decided[i].input, params, world, dt);
   });
-  for (let a = 0; a < cars.length; a++) {
+  for (let a = 0; a < cars.length && !rules.isQualifying; a++) {
     for (let b = a + 1; b < cars.length; b++) {
       [cars[a], cars[b]] = hitEachOther(cars[a], cars[b], entrants[a].params);
     }
@@ -235,6 +250,26 @@ export function standings({ racers, clock }: Race): Standing[] {
     }
     if (driven < 0) return { index };
     return { index, gap: Math.max(clock - timeAtPlace(leader, driven, clock), 0) };
+  });
+}
+
+/**
+ * The order after qualifying, with the lap times instead of the finish times.
+ * Whoever has no time yet comes last.
+ */
+export function qualifyingOrder({ racers }: Race): Standing[] {
+  const laps = racers.map(({ finish, passed }, index) => {
+    const seconds = finish === undefined ? undefined : finish - passed[0];
+    return { index, finish: seconds, driven: racers[index].driven };
+  });
+  laps.sort((a, b) => {
+    const byTime = (a.finish ?? Infinity) - (b.finish ?? Infinity);
+    return byTime || b.driven - a.driven;
+  });
+  const best = laps[0].finish;
+  return laps.map(({ index, finish }) => {
+    if (finish === undefined || best === undefined) return { index };
+    return { index, finish, gap: finish - best };
   });
 }
 

@@ -11,8 +11,8 @@ export interface DriverData {
 }
 
 /**
- * Turns the drivers into a race. The fastest one starts at the front and the
- * player at the back, so there is always somebody to catch.
+ * Turns the drivers into a race. Without a qualifying, the fastest one starts at
+ * the front and the player at the back, so there is always somebody to catch.
  */
 export function createRules(
   world: World,
@@ -43,5 +43,6 @@ export function createRules(
   // The computer needs a style for the player's car too, for after the finish.
   const style = styleOf({ skill: 1, lane: 0 });
   const entrants = [...rivals, { params: player, style, isPlayer: true }];
-  return { world, entrants, laps, lightsOut, slipstream };
+  const grid = [...entrants.keys()];
+  return { world, entrants, grid, laps, lightsOut, slipstream };
 }
