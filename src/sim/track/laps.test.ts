@@ -51,6 +51,19 @@ describe("lap timer", () => {
     expect(drive(NO_LAPS, 2500, -20).done).toBe(0);
   });
 
+  it("starts the clock at the line after a run-up, and only once", () => {
+    const start = { ...restartLap(NO_LAPS, true), distance: LENGTH - 200 };
+    let laps = drive({ ...start, progress: -200 }, 190, 37);
+    expect(laps.time).toBe(0);
+    laps = drive(laps, 60, 37);
+    expect(laps.time).toBeCloseTo(laps.progress / 37, 9);
+
+    // Going back over the line must not give a new start.
+    const { time } = laps;
+    laps = drive(drive(laps, 100, -10), 100, 10);
+    expect(laps.time).toBeCloseTo(time + 20, 1);
+  });
+
   it("starts the lap again without forgetting the best one", () => {
     const laps = restartLap(drive(NO_LAPS, 1500, 50));
     expect(laps).toMatchObject({ progress: 0, time: 0, done: 1 });

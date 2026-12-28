@@ -6,14 +6,18 @@ export interface Laps {
   done: number; // how many laps are finished
   last?: number; // the time of the last finished lap
   best?: number;
+  isRunUp?: boolean; // the clock waits for the start line
 }
 
 /** For a car that waits on the start line. */
 export const NO_LAPS: Laps = { distance: 0, progress: 0, time: 0, done: 0 };
 
-/** Back to the start line. The finished laps still count. */
-export function restartLap(laps: Laps): Laps {
-  return { ...laps, distance: 0, progress: 0, time: 0 };
+/**
+ * Back to the start line. The finished laps still count. With a run-up, the car
+ * starts further back and the clock starts when it reaches the line.
+ */
+export function restartLap(laps: Laps, isRunUp = false): Laps {
+  return { ...laps, distance: 0, progress: 0, time: 0, isRunUp };
 }
 
 /**
@@ -38,6 +42,12 @@ export function stepLaps(
   const change = distance - laps.distance;
   const moved = change - trackLength * Math.round(change / trackLength);
   const progress = laps.progress + moved;
+  if (laps.isRunUp) {
+    if (progress < 0) return { ...laps, distance, progress };
+    // Only the part of this step after the line counts.
+    const time = (progress / moved) * dt;
+    return { ...laps, distance, progress, time, isRunUp: false };
+  }
   const time = laps.time + dt;
   if (progress < trackLength) return { ...laps, distance, progress, time };
 
