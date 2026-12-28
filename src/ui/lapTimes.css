@@ -45,6 +45,13 @@
 .lap-times .current .lap-time {
   height: 1.9em;
 }
-.lap-times .new-best .lap-time {
+.lap-times .gap .lap-time {
+  height: 1.5em;
+}
+.lap-times .new-best .lap-time,
+.lap-times .ahead .lap-time {
   color: #19c8ff;
+}
+.lap-times .behind .lap-time {
+  color: #ff4fa0;
 }

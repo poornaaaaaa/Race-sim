@@ -10,6 +10,7 @@ import soundData from "./data/sound.json";
 import worldData from "./data/world.json";
 import { createKeyboard } from "./input/keyboard";
 import { createReverseAssist } from "./input/reverse";
+import { createLapSession } from "./lapSession";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
@@ -21,7 +22,6 @@ import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
-import { NO_LAPS, restartLap, stepLaps, type Laps } from "./sim/track/laps";
 import { locate } from "./sim/track/locate";
 import { buildTrack } from "./sim/track/track";
 import {
@@ -61,7 +61,9 @@ const bestLap = createBestLap(() => localStorage, track.data.name, [
   worldData,
   track.data,
 ]);
-let laps: Laps = { ...NO_LAPS, best: bestLap.load() };
+// Laps with changed tuning sliders do not count for the next visit.
+const isOriginalCar = () => JSON.stringify(params) === JSON.stringify(carParams);
+const lapSession = world && createLapSession(track, bestLap, isOriginalCar);
 
 const cameraSettings = { ...cameraData }; // its sliders change this copy
 const view = createView(document.body, cameraSettings, isPractice);
@@ -107,7 +109,7 @@ function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.
   previous = start;
   current = start;
-  laps = restartLap(laps);
+  lapSession?.restart();
   view.snapCamera();
   tyreEffects.lift();
 }
@@ -118,20 +120,8 @@ function step(dt: number): void {
   current = world
     ? stepWorld(current, input, params, world, dt)
     : stepCar(current, input, params, dt);
-  if (world) timeLap(dt);
+  lapSession?.step(current, dt);
   debug.countStep();
-}
-
-function timeLap(dt: number): void {
-  const { best } = laps;
-  const { distance } = locate(track, current);
-  const speed = Math.hypot(current.vx, current.vz);
-  laps = stepLaps(laps, distance, speed, track.length, dt);
-
-  if (laps.best === undefined || laps.best === best) return;
-  // Laps with changed tuning sliders do not count for the next visit.
-  const isTuned = JSON.stringify(params) !== JSON.stringify(carParams);
-  if (!isTuned) bestLap.save(laps.best);
 }
 
 function render(alpha: number, frameTime: number): void {
@@ -184,7 +174,7 @@ function render(alpha: number, frameTime: number): void {
     brake: input.brake,
   });
 
-  lapTimes?.update(laps);
+  if (lapSession) lapTimes?.update(lapSession.laps(), lapSession.gap());
   miniMap?.update({ x, z }, locate(track, { x, z }).distance / track.length);
 
   sound.update({

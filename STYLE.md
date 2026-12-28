@@ -68,7 +68,7 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - The pedals follow the sloping sides of the plate. Upright bars next to the speed
   look like the digit 1.
 - The lap times sit on the left with the same slope, so that the two look like one.
-  Cyan means a new best lap.
+  Cyan means faster and pink means slower. The + or − says the same without colour.
 - The mini-map has no plate. Its dark edge keeps it readable, and the dot has the
   colour of the car.
 - Lights that are off stay faintly visible, so that you can see how many are left.

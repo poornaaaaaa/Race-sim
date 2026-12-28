@@ -71,6 +71,10 @@ starts when you move off. A new best lap turns cyan, and it is still there on yo
 next visit, unless the car or the track has changed. Laps driven with changed
 tuning sliders are not saved.
 
+"Gap" shows how many seconds you are behind (+, pink) or ahead of (−, cyan) your
+fastest lap at this place on the track. Watch where the number changes: that is
+where you win or lose time.
+
 The mini-map is drawn from the track itself, so every new track has one. The
 bright part is what you have driven of this lap.
 

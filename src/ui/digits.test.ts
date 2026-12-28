@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, splitDigits } from "./digits";
+import { formatGap, formatTime, splitDigits } from "./digits";
 
 /** Unlit digits in brackets, such as "(0)47". */
 const show = (value: number, count = 3) =>
@@ -36,5 +36,17 @@ describe("formatTime", () => {
     [5000, 3, "9:59.999"],
   ])("shows %f with %i decimals as %s", (seconds, decimals, text) => {
     expect(formatTime(seconds, decimals)).toBe(text);
+  });
+});
+
+describe("formatGap", () => {
+  it.each([
+    [0.214, "+00.214"],
+    [-0.214, "-00.214"],
+    [-12.5, "-12.500"],
+    [-0.0004, "+00.000"], // never a minus in front of nothing
+    [250, "+99.999"],
+  ])("shows %f as %s", (seconds, text) => {
+    expect(formatGap(seconds)).toBe(text);
   });
 });

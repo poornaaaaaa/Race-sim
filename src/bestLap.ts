@@ -1,7 +1,14 @@
+import type { LapTrace } from "./sim/track/lapTrace";
+
+export interface SavedLap {
+  seconds: number;
+  trace?: LapTrace; // the drive itself, for the ghost
+}
+
 /** Keeps the best lap when the page is closed. */
 export interface BestLap {
-  load: () => number | undefined;
-  save: (seconds: number) => void;
+  load: () => SavedLap | undefined;
+  save: (lap: SavedLap) => void;
 }
 
 /**
@@ -20,23 +27,51 @@ export function createBestLap(
   const key = `best-lap: ${trackName}`;
   const currentSetup = JSON.stringify(setup);
 
-  function load(): number | undefined {
+  function load(): SavedLap | undefined {
     try {
       const saved = JSON.parse(getStorage().getItem(key) ?? "null");
       if (saved?.setup !== currentSetup) return undefined;
-      return Number.isFinite(saved.seconds) ? saved.seconds : undefined;
+      if (!Number.isFinite(saved.seconds)) return undefined;
+      return { seconds: saved.seconds, trace: unpack(saved.trace) };
     } catch {
       return undefined; // damaged, or the browser does not allow saving
     }
   }
 
-  function save(seconds: number): void {
+  function save({ seconds, trace }: SavedLap): void {
+    const lap = { seconds, setup: currentSetup, trace: trace && pack(trace) };
     try {
-      getStorage().setItem(key, JSON.stringify({ seconds, setup: currentSetup }));
+      getStorage().setItem(key, JSON.stringify(lap));
     } catch (error) {
       // The game works without it, for example in a private window.
       console.warn("Could not save the best lap:", error);
     }
   }
   return { load, save };
+}
+
+/**
+ * Only the numbers, without the name of each one, and no finer than a millimetre
+ * or a tenth of a millisecond. That makes the saved text far shorter.
+ */
+function pack(trace: LapTrace): number[][] {
+  return trace.map(({ time, progress, x, z, heading }) =>
+    [time, progress, x, z, heading].map((value) => Number(value.toFixed(4))),
+  );
+}
+
+/** Gives nothing back if the data is damaged or was never there. */
+function unpack(rows: unknown): LapTrace | undefined {
+  const isRow = (row: unknown): row is number[] =>
+    Array.isArray(row) && row.length === 5 && row.every(Number.isFinite);
+  if (!Array.isArray(rows) || rows.length < 2 || !rows.every(isRow)) {
+    return undefined;
+  }
+  return rows.map(([time, progress, x, z, heading]) => ({
+    time,
+    progress,
+    x,
+    z,
+    heading,
+  }));
 }

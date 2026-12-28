@@ -17,6 +17,8 @@ const SHAPES = [
 const LETTER_R = "M0 16V0H7.5L10 2.5V6L7.5 8.5H0M5.5 8.5L10 16";
 const COLON = "M0 4V6M0 10V12";
 const POINT = "M0 15V17";
+const PLUS = "M1 8H9M5 4V12";
+const MINUS = "M1 8H9";
 const SVG = "http://www.w3.org/2000/svg";
 const MARGIN = 1.5; // room for the thickness of the strips
 const DIGIT_WIDTH = 10 + 2 * MARGIN + 1; // from one digit to the next
@@ -106,6 +108,42 @@ export function addTime(
       const mark = sign === ":" ? COLON : POINT;
       paths[i].setAttribute("d", isMark(sign) ? mark : SHAPES[Number(sign)]);
       paths[i].setAttribute("class", seconds === undefined ? "" : "lit");
+    });
+  };
+}
+
+/**
+ * A gap in seconds as six signs, such as + 0 0 . 2 1 4. A minus means ahead, as in
+ * real racing. It is cut off, and not rounded.
+ */
+export function formatGap(seconds: number): string {
+  const limit = 99.999;
+  const thousandths = Math.trunc(
+    Math.min(Math.max(seconds, -limit), limit) * 1000 + 1e-6 * Math.sign(seconds),
+  );
+  const digits = String(Math.abs(thousandths)).padStart(5, "0");
+  const sign = thousandths < 0 ? "-" : "+";
+  return `${sign}${digits.slice(0, 2)}.${digits.slice(2)}`;
+}
+
+/** Adds a gap. Returns a function that changes it. Without one it is unlit. */
+export function addGap(
+  container: HTMLElement,
+  className: string,
+): (seconds: number | undefined) => void {
+  const widths = [...formatGap(0)].map((sign) =>
+    sign === "." ? MARK_WIDTH : DIGIT_WIDTH,
+  );
+  const paths = addPaths(container, className, widths);
+  const signs: Record<string, string> = { "+": PLUS, "-": MINUS, ".": POINT };
+
+  return (seconds) => {
+    const text = formatGap(seconds ?? 0);
+    [...text].forEach((sign, i) => {
+      // The tens stay unlit until they are needed, like at the speed.
+      const isLit = seconds !== undefined && !(i === 1 && sign === "0");
+      paths[i].setAttribute("d", signs[sign] ?? SHAPES[Number(sign)]);
+      paths[i].setAttribute("class", isLit ? "lit" : "");
     });
   };
 }
