@@ -39,7 +39,7 @@ export function createView(container: HTMLElement): View {
     // The camera caches its projection maths, so it must be told to redo it.
     camera.updateProjectionMatrix();
 
-    // Resizing clears the canvas, and there is no game loop yet to redraw it.
+    // Resizing clears the canvas, so redraw now to avoid a blank flash.
     render();
   }
 
