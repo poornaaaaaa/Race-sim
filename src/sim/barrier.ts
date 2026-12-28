@@ -1,4 +1,5 @@
 import type { CarParams, CarState } from "./car";
+import { applyImpulse, massAt, speedAlong } from "./impulse";
 import { clamp } from "./math";
 import { locate } from "./track/locate";
 import type { Point } from "./track/spline";
@@ -132,43 +133,4 @@ function bounce(
   const toStop = -sliding * massAt(params, arm, along);
   const most = barrier.friction * push;
   return applyImpulse(bounced, params, arm, along, clamp(toStop, -most, most));
-}
-
-/**
- * How well something at the end of the arm turns the car, for a direction. It is
- * 0 when the direction goes straight through the centre of mass.
- */
-function leverage(arm: Point, direction: Point): number {
-  return arm.z * direction.x - arm.x * direction.z;
-}
-
-/** The speed of a place on the car in one direction, with the spin included. */
-function speedAlong(car: CarState, arm: Point, direction: Point): number {
-  const moving = car.vx * direction.x + car.vz * direction.z; // a dot product
-  return moving + car.yawRate * leverage(arm, direction);
-}
-
-/**
- * How heavy the car feels to a push at that place. Far from the centre of mass
- * it feels lighter, because the push also turns the car instead of moving it.
- */
-function massAt(params: CarParams, arm: Point, direction: Point): number {
-  const turning = leverage(arm, direction) ** 2 / params.yawInertia;
-  return 1 / (1 / params.mass + turning);
-}
-
-function applyImpulse(
-  car: CarState,
-  params: CarParams,
-  arm: Point,
-  direction: Point,
-  impulse: number, // N·s
-): CarState {
-  return {
-    ...car,
-    vx: car.vx + (direction.x * impulse) / params.mass,
-    vz: car.vz + (direction.z * impulse) / params.mass,
-    yawRate:
-      car.yawRate + (leverage(arm, direction) * impulse) / params.yawInertia,
-  };
 }
