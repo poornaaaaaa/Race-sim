@@ -1,0 +1,21 @@
+{
+  "default": {
+    "place": "harbour",
+    "ground": { "day": "#4a5a4a", "night": "#0c0e18" },
+    "road": "#474a50",
+    "verge": "#40703f",
+    "vergeStripe": 0.8,
+    "barrier": "#c9ced6"
+  },
+  "canyon": {
+    "place": "canyon",
+    "time": "afternoon",
+    "ground": { "day": "#b0703f", "night": "#160e12" },
+    "road": "#55504d",
+    "verge": "#c08a55",
+    "vergeStripe": 0.9,
+    "barrier": "#e9dcc8",
+    "dayHaze": { "colour": "#e2b48a", "from": 250, "to": 3200 },
+    "gorge": { "from": 1650, "to": 2130 }
+  }
+}

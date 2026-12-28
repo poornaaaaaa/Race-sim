@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { Sky } from "three/addons/objects/Sky.js";
+import type { TrackLook } from "../looks";
 import type { GlowSettings } from "./glow";
 import { createNightSky, NIGHT_HORIZON } from "./nightSky";
 import { sunDirection } from "./sun";
@@ -43,7 +44,10 @@ export interface DaylightControls {
 export function addDaylight(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
+  haze: TrackLook["dayHaze"], // dust in the air that hides what is far away
 ): DaylightControls {
+  const dayFog = haze ? new THREE.Fog(haze.colour, haze.from, haze.to) : null;
+
   // Real light has a far wider range than a screen. Tone mapping squeezes it in,
   // so that bright places fade towards white instead of being cut off.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -99,7 +103,7 @@ export function addDaylight(
 
     sky.visible = !daylight.isNight;
     nightSky.visible = daylight.isNight;
-    scene.fog = daylight.isNight ? NIGHT_FOG : null;
+    scene.fog = daylight.isNight ? NIGHT_FOG : dayFog;
 
     scene.environment = environment.texture;
     scene.environmentIntensity = daylight.skyStrength;

@@ -7,6 +7,7 @@ import {
 } from "./chaseCamera";
 import { addDaylight, type Daylight } from "./daylight";
 import { createPicture } from "./glow";
+import type { TrackLook } from "../looks";
 
 export interface Quality {
   pixelRatio: number;
@@ -32,8 +33,6 @@ export interface View {
 
 // Reaching top speed takes well over 1 km, so leave plenty of room.
 const GROUND_SIZE = 10_000; // metres
-const GROUND_BY_DAY = "#4a5a4a";
-const GROUND_BY_NIGHT = "#0c0e18"; // the floodlights do not reach it
 const GRID_SQUARE = 5; // metres, so the 5 m car is exactly one square long
 
 const TOP_DOWN_HEIGHT = 40; // metres above the ground
@@ -43,13 +42,14 @@ export function createView(
   container: HTMLElement,
   cameraSettings: CameraSettings,
   hasGrid: boolean,
+  { ground, dayHaze }: Pick<TrackLook, "ground" | "dayHaze">,
 ): View {
   const scene = new THREE.Scene();
 
   // Field of view in degrees, aspect ratio, then the nearest and farthest
   // distances (in metres) that get drawn. resize() sets the real aspect ratio.
   // A nearest distance much below 0.5 makes the road flicker far away.
-  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 1000);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 3000);
   const chase = createChaseCamera(cameraSettings);
 
   // Smooth edges are made in glow.ts, before the picture reaches the screen.
@@ -58,14 +58,14 @@ export function createView(
 
   const groundMaterial = addGround(scene);
   if (hasGrid) addGrid(scene);
-  const daylight = addDaylight(scene, renderer);
+  const daylight = addDaylight(scene, renderer, dayHaze);
   const picture = createPicture(renderer, scene, camera);
   let maxPixelRatio = 1; // setQuality() sets the real one
 
   function setDaylight(settings: Daylight): void {
     daylight.set(settings);
     picture.setGlow(settings);
-    groundMaterial.color.set(settings.isNight ? GROUND_BY_NIGHT : GROUND_BY_DAY);
+    groundMaterial.color.set(settings.isNight ? ground.night : ground.day);
   }
 
   function setQuality(quality: Quality): void {
@@ -139,7 +139,6 @@ function addGround(scene: THREE.Scene): THREE.MeshStandardMaterial {
   // Nothing is ever below the ground, so draw it first (just after the sky) and
   // let everything else cover it. Water and grass then never flicker with it.
   const material = new THREE.MeshStandardMaterial({
-    color: GROUND_BY_DAY,
     depthWrite: false,
   });
   const ground = new THREE.Mesh(

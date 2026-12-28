@@ -48,8 +48,7 @@ Then open the address it prints, usually http://localhost:5173.
 
 ## Racing
 
-The game opens with a menu. Choose the number of laps and how fast the rivals are,
-and press **Start race**. You start last. Five red lights come on one by one, and
+The game opens with a menu. Choose the number of laps and how fast the rivals are, and press **Start race**. You start last. Five red lights come on one by one, and
 the race starts when they all go out. The wait is different every time. **Drive
 alone** gives you the empty track, with your ghost car.
 
@@ -70,8 +69,14 @@ leader. The names, colours and speeds are in `src/data/race.json`.
 
 ## Tracks
 
-The game starts on the Harbour Night Circuit, an invented 3.4 km track beside the
-water. Add `/?track=track01` to the address for the short test loop.
+All tracks are invented. The address chooses one, such as `/?track=canyon`:
+
+| Track | Length | Character |
+|---|---|---|
+| Harbour Night Circuit | 3.4 km | Narrow, with slow corners and walls close to the road |
+| Ember Canyon Circuit | 4.3 km | Wide and fast, in the desert, through a gorge and round one hairpin |
+| Test Loop | 1.2 km | Short, for trying things out |
+
 
 **Track editor:** open http://localhost:5173/editor.html. Drag, add and delete
 points, and the road changes as you drag. Corners that are too tight turn red.
@@ -79,7 +84,9 @@ Put an exported file in `src/data/tracks/`, and the game finds it by its file
 name. Then run `npm run check-tracks`.
 
 The grandstands, boards, palms, buildings and boats are placed by rules, so a new
-track gets its own scenery without any extra work.
+track gets its own scenery without any extra work. It looks like the harbour, unless
+you give it a look in `src/data/looks.json`: the kind of place, the time of day and
+the colours.
 
 ## The race display
 

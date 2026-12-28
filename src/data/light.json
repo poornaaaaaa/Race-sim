@@ -25,6 +25,18 @@
       "glowStrength": 0.03,
       "glowStart": 20
     },
+    "afternoon": {
+      "isNight": false,
+      "sunHeight": 32,
+      "sunCompass": 235,
+      "sunStrength": 4,
+      "sunWarmth": 0.4,
+      "skyStrength": 0.35,
+      "haze": 4,
+      "exposure": 0.5,
+      "glowStrength": 0.03,
+      "glowStart": 20
+    },
     "evening": {
       "isNight": false,
       "sunHeight": 7,

@@ -5,8 +5,8 @@ import { chooseTrack, TRACKS } from "./tracks";
 
 describe("chooseTrack", () => {
   it("uses the name in the address, or the default track", () => {
-    expect(chooseTrack("?track=track01")).toBe(TRACKS.track01);
-    expect(chooseTrack("")).toBe(TRACKS.harbour);
+    expect(chooseTrack("?track=track01")).toBe("track01");
+    expect(chooseTrack("")).toBe("harbour");
   });
 });
 

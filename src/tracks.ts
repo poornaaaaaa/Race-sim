@@ -16,11 +16,11 @@ export const TRACKS: Record<string, TrackData> = Object.fromEntries(
   ]),
 );
 
-/** The track named in the address, such as /?track=track01. */
-export function chooseTrack(search: string): TrackData {
+/** The id of the track in the address, such as /?track=track01. */
+export function chooseTrack(search: string): string {
   const name = new URLSearchParams(search).get("track") ?? DEFAULT_TRACK;
-  if (TRACKS[name]) return TRACKS[name];
+  if (TRACKS[name]) return name;
 
   console.warn(`No track "${name}". There are: ${Object.keys(TRACKS).join(", ")}`);
-  return TRACKS[DEFAULT_TRACK];
+  return DEFAULT_TRACK;
 }

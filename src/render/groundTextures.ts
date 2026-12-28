@@ -5,7 +5,7 @@ import { createRandom } from "./random";
 // Both textures are nearly white, because they are multiplied with the colour of
 // the ground. Their sizes are in metres: across the track, then along it.
 const ASPHALT_TILE = [6, 6];
-const GRASS_TILE = [8, 24];
+const VERGE_TILE = [8, 24];
 
 /** Small stones in the road. */
 export function createAsphalt(lapLength: number): THREE.Texture {
@@ -22,21 +22,21 @@ export function createAsphalt(lapLength: number): THREE.Texture {
 }
 
 /**
- * Mown grass with lighter and darker stripes across the track. They pass by at a
- * steady beat, and that is what makes speed easy to see.
+ * Mown grass or raked sand, with lighter and darker stripes across the track. They
+ * pass by at a steady beat, and that is what makes speed easy to see.
  */
-export function createGrass(lapLength: number): THREE.Texture {
+export function createVerge(lapLength: number, darkStripe: number): THREE.Texture {
   const random = createRandom(4);
   const texture = drawTexture(128, 384, (pen) => {
     fill(pen, 250);
-    pen.fillStyle = grey(200);
+    pen.fillStyle = grey(250 * darkStripe);
     pen.fillRect(0, 0, 128, 192);
     for (let i = 0; i < 7000; i++) {
       pen.fillStyle = `rgb(0 0 0 / ${16 * random()}%)`;
       pen.fillRect(128 * random(), 384 * random(), 1.2, 3);
     }
   });
-  return repeat(texture, GRASS_TILE, lapLength);
+  return repeat(texture, VERGE_TILE, lapLength);
 }
 
 function grey(shade: number): string {

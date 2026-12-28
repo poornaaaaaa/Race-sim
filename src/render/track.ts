@@ -1,33 +1,39 @@
 import * as THREE from "three";
+import type { TrackLook } from "../looks";
 import { makeStrip, makeWall, type Strip } from "../sim/track/strip";
 import { barrierOffset, type Track } from "../sim/track/track";
-import { createAsphalt, createGrass } from "./groundTextures";
+import { createAsphalt, createVerge } from "./groundTextures";
 
 // Two surfaces at the same height flicker, so each one gets its own, in metres.
 // The ground is at 0 and its grid at 0.01.
-const GRASS_HEIGHT = 0.03;
+const VERGE_HEIGHT = 0.03;
 const ROAD_HEIGHT = 0.05;
 const KERB_HEIGHT = 0.06;
 const LINE_HEIGHT = 0.07;
 
-const GRASS_COLOUR = "#40703f";
-const ROAD_COLOUR = "#474a50";
 const LINE_LENGTH = 0.5; // metres, along the road
 const EDGE_LINE_WIDTH = 0.15; // metres
 const BARRIER_HEIGHT = 1; // metres
 
 /** Adds the road and everything along it: grass, kerbs, barriers and lines. */
-export function addTrack(scene: THREE.Scene, track: Track): void {
+export function addTrack(
+  scene: THREE.Scene,
+  track: Track,
+  look: TrackLook,
+): void {
   const { roadWidth, kerbWidth } = track.data;
   const edge = roadWidth / 2;
   const barrier = barrierOffset(track.data);
 
-  const grass = { color: GRASS_COLOUR, map: createGrass(track.length) };
-  const road = { color: ROAD_COLOUR, map: createAsphalt(track.length) };
+  const verge = {
+    color: look.verge,
+    map: createVerge(track.length, look.vergeStripe),
+  };
+  const road = { color: look.road, map: createAsphalt(track.length) };
   const addGround = (strip: Strip, look: Look) =>
     addStrip(scene, closeTexture(strip, track.length), look);
-  addGround(makeStrip(track, barrier, edge, GRASS_HEIGHT), grass);
-  addGround(makeStrip(track, -edge, -barrier, GRASS_HEIGHT), grass);
+  addGround(makeStrip(track, barrier, edge, VERGE_HEIGHT), verge);
+  addGround(makeStrip(track, -edge, -barrier, VERGE_HEIGHT), verge);
   addGround(makeStrip(track, edge, -edge, ROAD_HEIGHT), road);
 
   for (const side of [1, -1]) {
@@ -50,7 +56,7 @@ export function addTrack(scene: THREE.Scene, track: Track): void {
     }
 
     const wall = makeWall(track, side * barrier, BARRIER_HEIGHT);
-    addStrip(scene, wall, { color: "#c9ced6", side: THREE.DoubleSide });
+    addStrip(scene, wall, { color: look.barrier, side: THREE.DoubleSide });
   }
   addStartLine(scene, track);
 }

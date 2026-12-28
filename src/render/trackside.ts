@@ -1,11 +1,13 @@
 import * as THREE from "three";
+import type { TrackLook } from "../looks";
 import { locate } from "../sim/track/locate";
 import { makeStrip } from "../sim/track/strip";
 import { barrierOffset, besideTrack, type Track } from "../sim/track/track";
 import { drawTexture } from "./canvas";
-import { insideOf } from "./placement";
+import { addCanyon } from "./canyon";
+import { insideOf, placeScenery } from "./placement";
 import { createRandom } from "./random";
-import { addScenery, type Glow } from "./scenery";
+import { addHarbourExtras, addScenery, type Glow } from "./scenery";
 
 const LAMP_SPACING = 40; // metres along the track
 const LAMP_HEIGHT = 14;
@@ -19,21 +21,35 @@ export interface Trackside {
   setNight: (isNight: boolean) => void;
 }
 
-/** Adds the water, floodlights, city, boats and everything beside the track. */
-export function addTrackside(scene: THREE.Scene, track: Track): Trackside {
-  const glowing = [
-    ...addLamps(scene, track),
-    ...addLightStrips(scene, track),
-    addBuildings(scene, track),
-    addBoats(scene, track),
-    ...addScenery(scene, track),
-  ];
-  addWater(scene, track);
+/** Adds everything beside the track, for the kind of place that the look names. */
+export function addTrackside(
+  scene: THREE.Scene,
+  track: Track,
+  look: TrackLook,
+): Trackside {
+  const places = placeScenery(track, look.gorge);
+  const glowing = addScenery(scene, track, places);
+  if (look.place === "canyon") {
+    addCanyon(scene, track, places.trees, look.gorge);
+  } else {
+    glowing.push(...addHarbour(scene, track), ...addHarbourExtras(scene, places));
+  }
 
   function setNight(isNight: boolean): void {
     for (const glow of glowing) glow(isNight);
   }
   return { setNight };
+}
+
+/** The water, the floodlights, the city and the boats. */
+function addHarbour(scene: THREE.Scene, track: Track): Glow[] {
+  addWater(scene, track);
+  return [
+    ...addLamps(scene, track),
+    ...addLightStrips(scene, track),
+    addBuildings(scene, track),
+    addBoats(scene, track),
+  ];
 }
 
 function addWater(scene: THREE.Scene, track: Track): void {
@@ -286,9 +302,11 @@ function createGlowTexture(): THREE.Texture {
   });
 }
 
+// The windows of one side of a building. A window is one cell, in pixels.
+const [columns, rows, cell] = [8, 16, 16];
+
 /** A grid of windows. About a third are lit, in a few warm and cool colours. */
 function createWindowTexture(random: () => number): THREE.Texture {
-  const [columns, rows, cell] = [8, 16, 16];
   const colours = ["#ffd9a0", "#ffe9c9", "#bcd4ff", "#ffb566"];
   return drawTexture(columns * cell, rows * cell, (pen) => {
     pen.fillStyle = "#000000";

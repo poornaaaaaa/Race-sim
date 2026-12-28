@@ -1,4 +1,5 @@
 import { locate } from "../sim/track/locate";
+import type { Stretch } from "../looks";
 import type { Point } from "../sim/track/spline";
 import { barrierOffset, besideTrack, type Track } from "../sim/track/track";
 import { createRandom } from "./random";
@@ -9,14 +10,14 @@ export interface Spot extends Point {
   side: 1 | -1; // 1 is left of the track and -1 is right
 }
 
-/** Everything beside the track, outside the barriers. */
+/** What every kind of place has beside the track, outside the barriers. */
 export interface Scenery {
   boards: Spot[];
   tyres: Spot[];
   posts: Spot[]; // thin lights on the water side
   stands: Spot[]; // pieces of a grandstand, side by side
   marshals: Spot[];
-  palms: (Spot & { size: number })[];
+  trees: (Spot & { size: number })[]; // palms, or cactuses in the desert
 }
 
 // Lengths along the track, in metres. An object needs a little more than its own
@@ -26,7 +27,7 @@ export const STAND_SPACING = 8;
 const TYRE_SPACING = 2.2;
 const POST_SPACING = 12;
 const MARSHAL_SPACING = 260;
-const MAX_PALMS = 170;
+const MAX_TREES = 170;
 
 // Metres from the barrier to the middle of each object. Lamps stand at 1.2.
 const BOARD_GAP = 0.35;
@@ -45,13 +46,18 @@ export function insideOf(track: Track): 1 | -1 {
   return turn > 0 ? 1 : -1;
 }
 
-/** Decides where all the scenery goes. The same track always gives the same. */
-export function placeScenery(track: Track): Scenery {
+/**
+ * Decides where all the scenery goes. The same track always gives the same. In a
+ * gorge there is rock right behind the barrier, so nothing large fits there.
+ */
+export function placeScenery(track: Track, gorge?: Stretch): Scenery {
   const { samples, length } = track;
   const barrier = barrierOffset(track.data);
   const water = insideOf(track);
   const city = water === 1 ? -1 : 1;
   const bend = (sample: number) => samples[sample].curvature;
+  const isOutsideGorge = (place: Point) =>
+    !isWithin(samples[locate(track, place).sample].distance, gorge);
 
   const boards = spotsAlong(track, city, barrier + BOARD_GAP, BOARD_SPACING, (i) => {
     return Math.abs(bend(i)) < STRAIGHT;
@@ -78,18 +84,23 @@ export function placeScenery(track: Track): Scenery {
   };
   const stands = spotsAlong(track, city, barrier + STAND_GAP, STAND_SPACING, (i) => {
     return Math.abs(bend(i)) < STRAIGHT && isGoodView(samples[i].distance);
-  }).filter((spot) => isClear(track, spot, STAND_CLEARANCE));
+  }).filter((spot) => isClear(track, spot, STAND_CLEARANCE) && isOutsideGorge(spot));
 
   const marshals = spotsAlong(
     track,
     city,
     barrier + MARSHAL_GAP,
     MARSHAL_SPACING,
-  ).filter((spot) => isClear(track, spot, 2) && isApart(spot, stands, 10));
+  ).filter(
+    (spot) =>
+      isClear(track, spot, 2) &&
+      isApart(spot, stands, 10) &&
+      isOutsideGorge(spot),
+  );
 
-  const palms: Scenery["palms"] = [];
+  const trees: Scenery["trees"] = [];
   const random = createRandom(23);
-  for (let tries = 0; tries < MAX_PALMS * 5 && palms.length < MAX_PALMS; tries++) {
+  for (let tries = 0; tries < MAX_TREES * 5 && trees.length < MAX_TREES; tries++) {
     const sample = samples[Math.floor(random() * samples.length)];
     const offset = city * (barrier + 5 + 14 * random());
     const place = besideTrack(sample, offset);
@@ -98,11 +109,17 @@ export function placeScenery(track: Track): Scenery {
       isClear(track, place, 4) &&
       isApart(place, stands, 10) &&
       isApart(place, marshals, 5) &&
-      isApart(place, palms, 5);
-    if (isFree) palms.push({ ...place, heading: 7 * random(), side: city, size });
+      isApart(place, trees, 5) &&
+      isOutsideGorge(place);
+    if (isFree) trees.push({ ...place, heading: 7 * random(), side: city, size });
   }
 
-  return { boards, tyres, posts, stands, marshals, palms };
+  return { boards, tyres, posts, stands, marshals, trees };
+}
+
+/** Whether a distance after the start line lies in this part of the lap. */
+export function isWithin(distance: number, stretch?: Stretch): boolean {
+  return !!stretch && distance >= stretch.from && distance <= stretch.to;
 }
 
 /** Whether a place is at least margin metres behind the barrier everywhere. */

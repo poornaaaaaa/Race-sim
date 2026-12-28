@@ -33,6 +33,20 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - **Grass has mown stripes** of 12 m. They pass by at a steady beat, which makes
   speed easy to see.
 
+## The canyon
+
+The Ember Canyon Circuit is the opposite of the harbour: warm, dry, open and in
+daylight.
+
+- **Rock in layers** of red, orange and sand. All towers have a flat top, and the
+  layers are always in the same order.
+- **Everything is made of flat triangles,** so that the rock has hard edges.
+- **Low near the road and high behind it,** to keep the view open. Only in the gorge
+  does the rock stand right behind both barriers.
+- **Far away, the rock fades into dust.** That shows how large the desert is.
+- **No neon.** There are no lamps, light strips, palms or boats. The boards, stands
+  and the arch are the same as everywhere, because it is the same series.
+
 ## The car
 
 - **Orange-red paint** (`#ff5a3c`), the same colour as its dot on the mini-map, with

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lookOf } from "../looks";
 import { locate } from "../sim/track/locate";
 import { barrierOffset, buildTrack } from "../sim/track/track";
 import { TRACKS } from "../tracks";
@@ -11,7 +12,7 @@ const HALF_SIZES: Record<keyof Scenery, [number, number]> = {
   posts: [0.1, 0.1],
   stands: [5, 4],
   marshals: [1.2, 1.2],
-  palms: [0.4, 0.4], // the trunk. The leaves are high above everything
+  trees: [0.4, 0.4], // the trunk. Leaves are high above everything
 };
 
 function corners({ x, z, heading }: Spot, [across, along]: [number, number]) {
@@ -25,9 +26,10 @@ function corners({ x, z, heading }: Spot, [across, along]: [number, number]) {
   );
 }
 
-describe.each(Object.entries(TRACKS))("scenery of %s", (_, data) => {
+describe.each(Object.entries(TRACKS))("scenery of %s", (id, data) => {
   const track = buildTrack(data);
-  const scenery = placeScenery(track);
+  const { gorge } = lookOf(id);
+  const scenery = placeScenery(track, gorge);
   const kinds = Object.keys(scenery) as (keyof Scenery)[];
 
   it.each(kinds)("keeps %s off the road and outside the barriers", (kind) => {
@@ -41,7 +43,7 @@ describe.each(Object.entries(TRACKS))("scenery of %s", (_, data) => {
   });
 
   it("does not put things inside each other", () => {
-    const large = [...scenery.stands, ...scenery.marshals, ...scenery.palms];
+    const large = [...scenery.stands, ...scenery.marshals, ...scenery.trees];
     large.forEach((a, i) => {
       for (const b of large.slice(i + 1)) {
         expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(4.9);
@@ -50,6 +52,6 @@ describe.each(Object.entries(TRACKS))("scenery of %s", (_, data) => {
   });
 
   it("is the same every time", () => {
-    expect(placeScenery(track)).toEqual(scenery);
+    expect(placeScenery(track, gorge)).toEqual(scenery);
   });
 });

@@ -4,8 +4,8 @@ import type { Track } from "../sim/track/track";
 import { drawTexture } from "./canvas";
 import {
   BOARD_SPACING,
-  placeScenery,
   STAND_SPACING,
+  type Scenery,
   type Spot,
 } from "./placement";
 import { createRandom } from "./random";
@@ -36,24 +36,35 @@ const BRANDS = [
 export type Glow = (isOn: boolean) => void;
 
 /**
- * Adds grandstands, boards, tyres, marshal posts, palms and light posts. Returns
- * functions that switch their lights on and off.
+ * Adds what every track has: grandstands, boards, tyres and marshal posts.
+ * Returns functions that switch their lights on and off.
  */
-export function addScenery(scene: THREE.Scene, track: Track): Glow[] {
-  const { boards, tyres, posts, stands, marshals, palms } = placeScenery(track);
-
+export function addScenery(
+  scene: THREE.Scene,
+  track: Track,
+  { boards, tyres, stands, marshals }: Scenery,
+): Glow[] {
   addMany(scene, createTyres(), matte("#23252b"), tyres);
-  addMany(scene, createTrunk(), matte("#6b5a48"), palms);
-  addMany(scene, createLeaves(), matte("#3f7a4a", THREE.DoubleSide), palms);
   addMany(scene, createStand(), matte("#6d7388"), stands);
 
   return [
     addBoards(scene, boards),
     addStartArch(scene, track),
     addPeople(scene, stands),
-    addLights(scene, createRoofLight(), "#ff4fa0", stands),
-    addLights(scene, new THREE.BoxGeometry(0.1, 0.9, 0.1).translate(0, 1.5, 0), "#19c8ff", posts),
     addMarshals(scene, marshals),
+  ];
+}
+
+/** Palms, and thin lights on the water side and under the roofs. */
+export function addHarbourExtras(
+  scene: THREE.Scene,
+  { trees, posts, stands }: Scenery,
+): Glow[] {
+  addMany(scene, createTrunk(), matte("#6b5a48"), trees);
+  addMany(scene, createLeaves(), matte("#3f7a4a", THREE.DoubleSide), trees);
+  return [
+    addLights(scene, createRoofLight(), "#ff4fa0", stands),
+    addLights(scene, box(0.1, 0.9, 0.1, 0, 1.5), "#19c8ff", posts),
   ];
 }
 

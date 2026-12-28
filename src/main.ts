@@ -14,6 +14,7 @@ import { createGame, startOf } from "./game";
 import { createKeyboard } from "./input/keyboard";
 import { createReverseAssist } from "./input/reverse";
 import { createLapSession } from "./lapSession";
+import { lookOf } from "./looks";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
@@ -29,7 +30,7 @@ import { litRedLights, standings, withShelter } from "./sim/race/race";
 import { locate } from "./sim/track/locate";
 import { buildTrack } from "./sim/track/track";
 import type { World } from "./sim/world";
-import { chooseTrack } from "./tracks";
+import { chooseTrack, TRACKS } from "./tracks";
 import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
 import { createGraphicsPanel } from "./ui/graphicsPanel";
@@ -48,7 +49,9 @@ const params: CarParams = { ...carParams };
 
 // The cones would stand on the road, so they have their own page: /?practice
 const isPractice = new URLSearchParams(location.search).has("practice");
-const track = buildTrack(chooseTrack(location.search));
+const trackId = chooseTrack(location.search);
+const track = buildTrack(TRACKS[trackId]);
+const look = lookOf(trackId);
 // The practice area is all dry road, without any barriers.
 const world: World | undefined = isPractice ? undefined : { track, ...worldData };
 const game = createGame(startOf(world), params, world, raceData, Math.random);
@@ -67,7 +70,7 @@ const isOriginalCar = () => JSON.stringify(params) === JSON.stringify(carParams)
 const lapSession = world && createLapSession(track, bestLap, isOriginalCar);
 
 const cameraSettings = { ...cameraData }; // its sliders change this copy
-const view = createView(document.body, cameraSettings, isPractice);
+const view = createView(document.body, cameraSettings, isPractice, look);
 createCameraPanel(document.body, cameraSettings);
 const car = addCar(view.scene, params, raceData.player);
 const rivals = addRivals(view.scene, params, drivers);
@@ -78,11 +81,13 @@ let trackside: Trackside | undefined;
 if (isPractice) {
   addCones(view.scene, practiceArea);
 } else {
-  addTrack(view.scene, track);
-  trackside = addTrackside(view.scene, track);
+  addTrack(view.scene, track, look);
+  trackside = addTrackside(view.scene, track, look);
 }
 
-createLightPanel(document.body, structuredClone(lightData), (daylight) => {
+const light = structuredClone(lightData);
+light.chosen = look.time ?? light.chosen;
+createLightPanel(document.body, light, (daylight) => {
   view.setDaylight(daylight);
   trackside?.setNight(daylight.isNight);
   tyreEffects.setNight(daylight.isNight);
@@ -129,6 +134,7 @@ const readInput = createKeyboard({
 });
 const assistReverse = createReverseAssist();
 const debug = createDebugPanel(document.body, params, isPractice);
+
 if (menu) openMenu(false);
 
 function openMenu(canContinue: boolean): void {
