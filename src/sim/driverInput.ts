@@ -6,4 +6,5 @@ export interface DriverInput {
   throttle: number; // 0 = off, 1 = fully pressed
   brake: number; // 0 = off, 1 = fully pressed
   steer: number; // -1 = full left, 0 = straight, 1 = full right
+  reverse?: boolean; // asks for reverse gear, which needs a car that stands still
 }

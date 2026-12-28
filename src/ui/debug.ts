@@ -1,5 +1,6 @@
 import type { CarParams, CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
+import { REVERSE } from "../sim/engine";
 import { GRAVITY, type CarForces } from "../sim/forces";
 import { locate } from "../sim/track/locate";
 import type { Track } from "../sim/track/track";
@@ -86,7 +87,7 @@ export function createDebugPanel(
       `FPS       ${format(frames.measure(now), 0)} (slowest ${format(slowestFrame, 0)} ms)`,
       `physics   ${format(steps.measure(now), 0)} steps/s`,
       `speed     ${format(toKmh(speed), 0)} km/h`,
-      `gear      ${state.gear}${state.shiftTimer > 0 ? " (shifting)" : ""}`,
+      `gear      ${state.gear === REVERSE ? "R" : state.gear}${state.shiftTimer > 0 ? " (shifting)" : ""}`,
       `rpm       ${format(forces.rpm, 0)}`,
       `heading   ${format(toDegrees(state.heading), 0)}°`,
       `position  x ${format(state.x, 1)}  z ${format(state.z, 1)} m`,

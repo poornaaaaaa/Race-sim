@@ -1,5 +1,10 @@
 import type { DriverInput } from "./driverInput";
-import { stepGearbox, type EngineParams, type GearboxState } from "./engine";
+import {
+  chooseDirection,
+  stepGearbox,
+  type EngineParams,
+  type GearboxState,
+} from "./engine";
 import { carForces, type Ground } from "./forces";
 import { moveTowards } from "./math";
 import type { TyreParams } from "./tyre";
@@ -114,6 +119,13 @@ export function stepCar(
     params.steerRate * dt,
   );
 
+  const gearbox = chooseDirection(
+    stepGearbox(state, forces.rpm, params, dt),
+    input.reverse ?? false,
+    forces.forwardSpeed,
+    params,
+  );
+
   // Position and heading use the new velocity and yaw rate. This order is
   // called semi-implicit Euler, and it is more stable than using the old ones.
   return {
@@ -125,6 +137,6 @@ export function stepCar(
     yawRate,
     wheelAngle,
     acceleration,
-    ...stepGearbox(state, forces.rpm, params, dt),
+    ...gearbox,
   };
 }

@@ -19,14 +19,28 @@ export interface EngineParams {
   shiftTime: number; // seconds without engine force during a shift
 }
 
+export const REVERSE = -1;
+
+// Faster than this, a real gearbox would break when changing direction.
+const MAX_DIRECTION_CHANGE_SPEED = 1; // m/s
+
 export interface GearboxState {
-  gear: number; // 1 is first gear
+  gear: number; // 1 is first gear and REVERSE is reverse
   shiftTimer: number; // seconds until the current shift is done, 0 if none
 }
 
-/** How many times the engine turns for each turn of the wheels. */
+/**
+ * How many times the engine turns for each turn of the wheels. Reverse has the
+ * same ratio as first gear.
+ */
 function totalRatio(gear: number, params: EngineParams): number {
-  return params.gearRatios[gear - 1] * params.finalDrive;
+  const forwardGear = gear === REVERSE ? 1 : gear;
+  return params.gearRatios[forwardGear - 1] * params.finalDrive;
+}
+
+/** Which way the engine pushes the car: 1 is forwards and -1 is backwards. */
+export function driveDirection(gear: number): 1 | -1 {
+  return gear === REVERSE ? -1 : 1;
 }
 
 /** How fast the engine turns, which the speed of the wheels decides. */
@@ -35,7 +49,8 @@ export function engineRpm(
   gear: number,
   params: EngineParams,
 ): number {
-  const wheelSpeed = forwardSpeed / params.wheelRadius; // radians per second
+  const speed = forwardSpeed * driveDirection(gear);
+  const wheelSpeed = speed / params.wheelRadius; // radians per second
   const engineSpeed = wheelSpeed * totalRatio(gear, params);
   const rpm = (engineSpeed * 60) / (2 * Math.PI); // turns per minute
   return Math.max(rpm, params.idleRpm);
@@ -77,6 +92,7 @@ export function stepGearbox(
   if (shiftTimer > 0) {
     return { gear, shiftTimer: moveTowards(shiftTimer, 0, dt) };
   }
+  if (gear === REVERSE) return { gear, shiftTimer: 0 }; // there is only one
   if (rpm > params.shiftUpRpm && gear < params.gearRatios.length) {
     return { gear: gear + 1, shiftTimer: params.shiftTime };
   }
@@ -84,4 +100,19 @@ export function stepGearbox(
     return { gear: gear - 1, shiftTimer: params.shiftTime };
   }
   return { gear, shiftTimer: 0 };
+}
+
+/** Changes between driving forwards and backwards, once the car is slow enough. */
+export function chooseDirection(
+  gearbox: GearboxState,
+  wantsReverse: boolean,
+  forwardSpeed: number,
+  params: EngineParams,
+): GearboxState {
+  const isReverse = gearbox.gear === REVERSE;
+  const isTooFast = Math.abs(forwardSpeed) > MAX_DIRECTION_CHANGE_SPEED;
+  if (wantsReverse === isReverse || isTooFast || gearbox.shiftTimer > 0) {
+    return gearbox;
+  }
+  return { gear: wantsReverse ? REVERSE : 1, shiftTimer: params.shiftTime };
 }
