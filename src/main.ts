@@ -72,7 +72,7 @@ function render(alpha: number): void {
   // physics state instead would make the car shake on screen.
   view.follow(x, z, heading);
   view.render();
-  debug.update(current, input, forces);
+  debug.update(current, input, forces, isPractice ? undefined : track);
 }
 
 startLoop(step, render);

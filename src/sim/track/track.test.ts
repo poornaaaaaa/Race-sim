@@ -77,7 +77,7 @@ describe("track", () => {
   });
 
   it("measures offsets to the left of the driving direction", () => {
-    const sample = { x: 10, z: 20, distance: 0, heading: 0, curvature: 0 };
+    const sample = { x: 10, z: 20, distance: 0, heading: 0, curvature: 0, hasKerb: false };
     expect(besideTrack(sample, 5)).toEqual({ x: 15, z: 20 }); // left is +X
   });
 

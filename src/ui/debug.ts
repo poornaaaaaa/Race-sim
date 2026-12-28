@@ -1,6 +1,8 @@
 import type { CarParams, CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
 import { GRAVITY, type CarForces } from "../sim/forces";
+import { locate, surfaceAt } from "../sim/track/locate";
+import type { Track } from "../sim/track/track";
 import { createRateMeter } from "./rate";
 import { addTuning } from "./tuning";
 import { addTyreGraph } from "./tyreGraph";
@@ -19,6 +21,7 @@ export interface DebugPanel {
     state: CarState,
     input: DriverInput,
     forces: CarForces,
+    track?: Track,
   ) => void;
 }
 
@@ -61,6 +64,7 @@ export function createDebugPanel(
     state: CarState,
     input: DriverInput,
     forces: CarForces,
+    track?: Track,
   ): void {
     frames.tick();
 
@@ -95,10 +99,20 @@ export function createDebugPanel(
       `engine    ${format(forces.engine, 0)} N`,
       `air drag  ${format(-forces.drag, 0)} N`,
       `total     ${format(forces.forward, 0)} N forward`,
+      ...(track ? describePlace(track, state) : []),
     ].join("\n");
   }
 
   return { countStep: steps.tick, update };
+}
+
+/** The rows that say where on the track the car is. */
+function describePlace(track: Track, car: CarState): string[] {
+  const place = locate(track, car);
+  return [
+    `lap       ${format(place.distance, 0)} of ${format(track.length, 0)} m`,
+    `offset    ${format(place.offset, 1)} m, on ${surfaceAt(track, place)}`,
+  ];
 }
 
 /** Draws a share from 0 to 1 as a bar of text. */

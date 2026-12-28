@@ -17,6 +17,7 @@ export interface TrackSample extends Point {
   distance: number; // metres along the centre line from the start line
   heading: number; // radians, the direction of the road
   curvature: number; // 1 / radius, positive for left turns, 0 on a straight
+  hasKerb: boolean; // whether there are kerbs beside the road here
 }
 
 /** A closed track. Everything in it is calculated from the data. */
@@ -29,6 +30,10 @@ export interface Track {
 
 // How finely the curve is measured before the samples are placed along it.
 const CURVE_STEPS = 100; // between two control points
+
+// The curvature jumps at each control point, so kerbs look at the average of
+// this many samples on both sides. Otherwise they would start and stop.
+const KERB_REACH = 5;
 
 export function buildTrack(data: TrackData): Track {
   checkTrack(data);
@@ -48,15 +53,25 @@ export function buildTrack(data: TrackData): Track {
     return Math.atan2(to.x - from.x, to.z - from.z);
   });
 
+  // From the previous sample to the next one is two spacings.
+  const curvatures = headings.map(
+    (_, i) =>
+      angleBetween(headings[before(i)], headings[after(i)]) / (2 * spacing),
+  );
+
   const samples = points.map(({ x, z }, i) => {
-    // From the previous sample to the next one is two spacings.
-    const turn = angleBetween(headings[before(i)], headings[after(i)]);
+    let sum = 0;
+    for (let near = i - KERB_REACH; near <= i + KERB_REACH; near++) {
+      sum += curvatures[(near + count) % count];
+    }
+    const average = sum / (2 * KERB_REACH + 1);
     return {
       x,
       z,
       distance: i * spacing,
       heading: headings[i],
-      curvature: turn / (2 * spacing),
+      curvature: curvatures[i],
+      hasKerb: Math.abs(average) > 1 / data.kerbRadius,
     };
   });
 
@@ -69,6 +84,11 @@ export function besideTrack(sample: TrackSample, offset: number): Point {
     x: sample.x + Math.cos(sample.heading) * offset,
     z: sample.z - Math.sin(sample.heading) * offset,
   };
+}
+
+/** How far from the centre line the barriers stand, in metres. */
+export function barrierOffset(data: TrackData): number {
+  return data.roadWidth / 2 + data.grassWidth;
 }
 
 /** A clear error now is better than an invisible or broken track later. */
