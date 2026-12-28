@@ -19,6 +19,8 @@ const SLIDERS: (SliderRange & { setting: LightSetting })[] = [
   { setting: "skyStrength", label: "sky strength", min: 0, max: 1, step: 0.05 },
   { setting: "haze", label: "haze", min: 1, max: 20, step: 0.5 },
   { setting: "exposure", label: "exposure", min: 0.1, max: 1.5, step: 0.05 },
+  { setting: "glowStrength", label: "glow strength", min: 0, max: 1, step: 0.01 },
+  { setting: "glowStart", label: "glow starts at", min: 0.2, max: 40, step: 0.1 },
 ];
 
 /**

@@ -38,7 +38,8 @@ Then open the address it prints, usually http://localhost:5173.
 | R | Back to the start. The best lap stays |
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows |
-| L | Show or hide the light panel: night or day, sun, sky and exposure |
+| L | Show or hide the light panel: night or day, sun, sky, exposure and glow |
+| G | Show or hide the graphics panel: quality, glow, tyre smoke and skid marks |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
 | H | Show or hide the race display, the lap times and the mini-map |
@@ -72,6 +73,12 @@ tuning sliders are not saved.
 
 The mini-map is drawn from the track itself, so every new track has one. The
 bright part is what you have driven of this lap.
+
+## Graphics
+
+Smoke and black marks appear where the tyres slide, so you can see where you lost
+grip. If the game does not run smoothly, press G and choose medium or low. To keep
+your choice, copy it from the panel into `src/data/graphics.json`.
 
 ## Sound
 

@@ -110,7 +110,7 @@ function addLamps(scene: THREE.Scene, track: Track): Glow[] {
       map: glowTexture,
       color: "#cfe0ff",
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.06,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       fog: false,
@@ -136,6 +136,7 @@ function addLamps(scene: THREE.Scene, track: Track): Glow[] {
       color: "#dce8ff",
       size: 9, // metres
       transparent: true,
+      opacity: 0.3, // the rest of the glow comes from glow.ts
       depthWrite: false,
       blending: THREE.AdditiveBlending, // light adds up
       fog: false,
@@ -157,9 +158,11 @@ function addLamps(scene: THREE.Scene, track: Track): Glow[] {
 function addLightStrips(scene: THREE.Scene, track: Track): Glow[] {
   const offset = barrierOffset(track.data);
   return [
-    { side: insideOf(track), colour: "#19c8ff" }, // the water side
-    { side: -insideOf(track), colour: "#ff4fa0" },
-  ].map(({ side, colour }) => {
+    // Brighter than white, so that they glow. Our eyes see pink as darker than
+    // cyan, and so does the glow, so pink needs more to look the same.
+    { side: insideOf(track), colour: "#19c8ff", strength: 2.7 }, // the water side
+    { side: -insideOf(track), colour: "#ff4fa0", strength: 4.4 },
+  ].map(({ side, colour, strength }) => {
     const middle = side * offset;
     const strip = makeStrip(track, middle + 0.12, middle - 0.12, 1.02);
     const geometry = new THREE.BufferGeometry();
@@ -168,7 +171,8 @@ function addLightStrips(scene: THREE.Scene, track: Track): Glow[] {
       new THREE.Float32BufferAttribute(strip.positions, 3),
     );
     geometry.setIndex(strip.indices);
-    const material = new THREE.MeshBasicMaterial({ color: colour });
+    const material = new THREE.MeshBasicMaterial();
+    material.color.set(colour).multiplyScalar(strength);
     const mesh = new THREE.Mesh(geometry, material);
     scene.add(mesh);
     return (isOn: boolean) => (mesh.visible = isOn);

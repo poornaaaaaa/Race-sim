@@ -268,6 +268,9 @@ Needs Phase 2 Step 4.
 
 ## Step 10: Final polish
 
+> The glow, smoke, skid marks and quality levels are built. The sliders for the
+> glow are in the light panel (L), and the switches are in the graphics panel (G).
+
 - **Concept:** **post-processing** changes the finished picture. A little looks
   expensive. A lot looks cheap.
 - **Claude builds:** an `EffectComposer` with bloom, smooth edges, and

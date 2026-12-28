@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { Sky } from "three/addons/objects/Sky.js";
+import type { GlowSettings } from "./glow";
 import { createNightSky, NIGHT_HORIZON } from "./nightSky";
 import { sunDirection } from "./sun";
 
 /** How one time of day looks. Loaded from src/data/light.json. */
-export interface Daylight {
+export interface Daylight extends GlowSettings {
   isNight: boolean; // floodlights take the place of the sun
   sunHeight: number; // degrees above the horizon
   sunCompass: number; // degrees clockwise from north
@@ -23,7 +24,6 @@ const ORANGE = new THREE.Color("#ff8a3c");
 // Shadows end this far from the camera. The picture that holds them has a fixed
 // number of pixels, so a shorter distance makes sharper shadows.
 const SHADOW_DISTANCE = 80; // metres
-const SHADOW_PIXELS = 4096;
 
 // At night, everything far away fades into the glow at the horizon.
 const NIGHT_FOG = new THREE.Fog(NIGHT_HORIZON, 150, 900); // metres
@@ -33,6 +33,8 @@ const SKY_ORDER = -2;
 
 export interface DaylightControls {
   set: (daylight: Daylight) => void;
+  /** More pixels make sharper shadows, and more work. */
+  setShadowPixels: (pixels: number) => void;
   /** Keeps the night sky around the camera. Call it before drawing. */
   follow: (camera: THREE.Vector3) => void;
 }
@@ -54,7 +56,6 @@ export function addDaylight(
 
   const sun = new SunLight();
   sun.castShadow = true;
-  sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   sun.shadow.camera.far = SHADOW_DISTANCE;
   scene.add(sun);
 
@@ -105,7 +106,18 @@ export function addDaylight(
     previous?.dispose(); // graphics memory is not freed automatically
   }
 
-  return { set, follow: (camera) => nightSky.position.copy(camera) };
+  function setShadowPixels(pixels: number): void {
+    sun.shadow.mapSize.set(pixels, pixels);
+    // The old picture keeps its size. Without one, a new one is made.
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
+
+  return {
+    set,
+    setShadowPixels,
+    follow: (camera) => nightSky.position.copy(camera),
+  };
 }
 
 /** Bright panels overhead. Only seen as reflections of floodlights in the car. */

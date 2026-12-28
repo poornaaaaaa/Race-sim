@@ -3,6 +3,7 @@ import { createSoundPlayer } from "./audio/player";
 import { createBestLap } from "./bestLap";
 import cameraData from "./data/camera.json";
 import carParams from "./data/cars/car01.json";
+import graphicsData from "./data/graphics.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
 import soundData from "./data/sound.json";
@@ -32,6 +33,7 @@ import {
 import { chooseTrack } from "./tracks";
 import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
+import { createGraphicsPanel } from "./ui/graphicsPanel";
 import { createHud } from "./ui/hud";
 import { createLapTimes } from "./ui/lapTimes";
 import { createLightPanel } from "./ui/lightPanel";
@@ -79,6 +81,10 @@ createLightPanel(document.body, structuredClone(lightData), (daylight) => {
   view.setDaylight(daylight);
   trackside?.setNight(daylight.isNight);
   tyreEffects.setNight(daylight.isNight);
+});
+createGraphicsPanel(document.body, structuredClone(graphicsData), (graphics) => {
+  view.setQuality(graphics);
+  tyreEffects.show(graphics);
 });
 const sound = createSoundPlayer(soundData);
 const hud = createHud(document.body, params.shiftUpRpm);
@@ -145,6 +151,7 @@ function render(alpha: number, frameTime: number): void {
   car.place(x, z, heading, wheelAngle);
   car.roll(forces.forwardSpeed, frameTime);
   car.tilt(acceleration);
+  car.setBrakes(input.brake > 0);
   car.showForces(forces);
   car.setArrows(debug.isVisible());
 

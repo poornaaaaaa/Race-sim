@@ -18,6 +18,10 @@ const ARROW_HEIGHT = 1.15; // metres
 const NEWTONS_PER_METRE = 1500; // of arrow: full front grip is about 3.4 m
 // Radians of tilt per m/s² of acceleration, so 1 g tilts the body about 2°.
 const TILT = 0.004;
+// Far above white, so that the light glows at night when the driver brakes.
+const BRAKE_LIGHT = 14;
+const REAR_LIGHT = 0.8;
+
 const TRAVEL_SECONDS = 0.3; // the line reaches where the car will be by then
 
 export interface CarModel {
@@ -27,6 +31,8 @@ export interface CarModel {
   roll: (forwardSpeed: number, dt: number) => void;
   /** Lifts the nose when accelerating and dips it when braking. */
   tilt: (acceleration: number) => void;
+  /** Lights up the rear light. */
+  setBrakes: (areOn: boolean) => void;
   /** Draws each axle's sideways force and the direction the car travels in. */
   showForces: (forces: CarForces) => void;
   /** Shows or hides the arrows and the travel line. */
@@ -106,7 +112,7 @@ export function addCar(
   travelGeometry.translate(0, 0, 0.5);
   const travelLine = new THREE.Mesh(
     travelGeometry,
-    new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: "#ffffff" }),
   );
   travelLine.position.y = ARROW_HEIGHT;
   explanation.add(travelLine);
@@ -123,6 +129,10 @@ export function addCar(
     travelLine.visible = length > 0.1; // a car standing still goes nowhere
     travelLine.scale.z = length;
     travelLine.rotation.y = Math.atan2(leftSpeed, forwardSpeed);
+  }
+
+  function setBrakes(areOn: boolean): void {
+    materials.light.emissiveIntensity = areOn ? BRAKE_LIGHT : REAR_LIGHT;
   }
 
   function setArrows(areVisible: boolean): void {
@@ -156,7 +166,7 @@ export function addCar(
     for (const wheel of frontWheels) wheel.rotation.y = wheelAngle;
   }
 
-  return { place, roll, tilt, showForces, setArrows };
+  return { place, roll, tilt, setBrakes, showForces, setArrows };
 }
 
 function createMaterials() {
@@ -190,7 +200,7 @@ function createMaterials() {
     light: new THREE.MeshStandardMaterial({
       color: "#400000",
       emissive: "#ff0010",
-      emissiveIntensity: 1,
+      emissiveIntensity: REAR_LIGHT,
     }),
   };
 }

@@ -6,6 +6,13 @@ import {
   type CameraTarget,
 } from "./chaseCamera";
 import { addDaylight, type Daylight } from "./daylight";
+import { createPicture } from "./glow";
+
+export interface Quality {
+  pixelRatio: number;
+  shadowPixels: number;
+  glow: boolean;
+}
 
 /** What the rest of the app needs in order to add objects and draw them. */
 export interface View {
@@ -18,6 +25,8 @@ export interface View {
   toggleCamera: () => void;
   /** Changes the time of day. */
   setDaylight: (daylight: Daylight) => void;
+  /** Changes how much work the graphics card gets. */
+  setQuality: (quality: Quality) => void;
   render: () => void;
 }
 
@@ -43,16 +52,27 @@ export function createView(
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 1000);
   const chase = createChaseCamera(cameraSettings);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  // Smooth edges are made in glow.ts, before the picture reaches the screen.
+  const renderer = new THREE.WebGLRenderer();
   container.appendChild(renderer.domElement);
 
   const groundMaterial = addGround(scene);
   if (hasGrid) addGrid(scene);
   const daylight = addDaylight(scene, renderer);
+  const picture = createPicture(renderer, scene, camera);
+  let maxPixelRatio = 1; // setQuality() sets the real one
 
   function setDaylight(settings: Daylight): void {
     daylight.set(settings);
+    picture.setGlow(settings);
     groundMaterial.color.set(settings.isNight ? GROUND_BY_NIGHT : GROUND_BY_DAY);
+  }
+
+  function setQuality(quality: Quality): void {
+    maxPixelRatio = quality.pixelRatio;
+    daylight.setShadowPixels(quality.shadowPixels);
+    picture.showGlow(quality.glow);
+    setSize();
   }
 
   let isTopDown = false;
@@ -84,15 +104,17 @@ export function createView(
 
   function render(): void {
     daylight.follow(camera.position);
-    renderer.render(scene, camera);
+    picture.render();
   }
 
   function setSize(): void {
-    // Capped at 2 because sharper than that costs a lot and is hard to see.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const { innerWidth: width, innerHeight: height } = window;
+    const pixelRatio = Math.min(window.devicePixelRatio, maxPixelRatio);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height);
+    picture.setSize(width, height, pixelRatio);
 
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
 
@@ -108,6 +130,7 @@ export function createView(
     snapCamera: chase.snap,
     toggleCamera,
     setDaylight,
+    setQuality,
     render,
   };
 }

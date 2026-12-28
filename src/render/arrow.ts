@@ -13,11 +13,8 @@ export interface Arrow {
 /** An arrow with a solid shaft. Three.js's own arrows are too thin to see. */
 export function createArrow(colour: string): Arrow {
   const object = new THREE.Group();
-  // This material ignores light, so the colour matches the graph exactly.
-  const material = new THREE.MeshBasicMaterial({
-    color: colour,
-    toneMapped: false, // keep the exact colour that the graph uses
-  });
+  // This material ignores light, so the colour stays close to the graph's.
+  const material = new THREE.MeshBasicMaterial({ color: colour });
 
   // One metre long and starting at the origin, so scaling sets its length.
   const shaftGeometry = new THREE.BoxGeometry(1, SHAFT_WIDTH, SHAFT_WIDTH);

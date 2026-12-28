@@ -1,0 +1,26 @@
+{
+  "chosen": "high",
+  "levels": {
+    "high": {
+      "pixelRatio": 2,
+      "shadowPixels": 4096,
+      "glow": true,
+      "smoke": true,
+      "skidMarks": true
+    },
+    "medium": {
+      "pixelRatio": 1.5,
+      "shadowPixels": 2048,
+      "glow": true,
+      "smoke": true,
+      "skidMarks": true
+    },
+    "low": {
+      "pixelRatio": 1,
+      "shadowPixels": 1024,
+      "glow": false,
+      "smoke": true,
+      "skidMarks": true
+    }
+  }
+}

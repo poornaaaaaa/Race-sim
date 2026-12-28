@@ -42,6 +42,15 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - **A cyan ring with gaps** on every tyre shows that the wheels turn.
 - Number 58, and Saltlight on the rear wing. Both are invented.
 
+## Effects
+
+- **Only lights glow:** lamps, the two strips on the barriers and the brake light.
+  White paint never does. The glow is a thin edge and not a fog.
+- **Pink needs more light than cyan** to look equally bright.
+- **By day** there is almost no glow. The sun would cover half the screen.
+- **Smoke is grey and thin.** You must always see the road through it.
+- **Skid marks stay** until newer ones need their place.
+
 ## Fonts
 
 - **Numbers:** our own, drawn as strips of light in `src/ui/digits.ts`. They are

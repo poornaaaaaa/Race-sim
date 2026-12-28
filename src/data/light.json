@@ -9,7 +9,9 @@
       "sunWarmth": 0.3,
       "skyStrength": 0.3,
       "haze": 3,
-      "exposure": 0.5
+      "exposure": 0.5,
+      "glowStrength": 0.03,
+      "glowStart": 20
     },
     "midday": {
       "isNight": false,
@@ -19,7 +21,9 @@
       "sunWarmth": 0,
       "skyStrength": 0.3,
       "haze": 2,
-      "exposure": 0.5
+      "exposure": 0.5,
+      "glowStrength": 0.03,
+      "glowStart": 20
     },
     "evening": {
       "isNight": false,
@@ -29,7 +33,9 @@
       "sunWarmth": 0.8,
       "skyStrength": 0.6,
       "haze": 6,
-      "exposure": 0.8
+      "exposure": 0.8,
+      "glowStrength": 0.03,
+      "glowStart": 20
     },
     "night": {
       "isNight": true,
@@ -39,7 +45,9 @@
       "sunWarmth": 0,
       "skyStrength": 0.7,
       "haze": 2,
-      "exposure": 0.9
+      "exposure": 0.9,
+      "glowStrength": 0.3,
+      "glowStart": 1.2
     }
   }
 }
