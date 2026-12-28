@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { stepCar, type CarParams, type CarState } from "./car";
+import { forwardForces, stepCar, type CarParams, type CarState } from "./car";
 import type { DriverInput } from "./driverInput";
 
 const DT = 1 / 120;
 
-// Fixed here instead of read from box.json, so that tuning the car does not
+// Fixed here instead of read from car01.json, so that tuning the car does not
 // break the tests. They check the maths, not the tuning.
 const params: CarParams = {
-  acceleration: 10,
-  braking: 20,
-  coasting: 2,
-  topSpeed: 80,
+  mass: 700,
+  maxEngineForce: 7000,
+  maxEnginePower: 300_000,
+  maxBrakeForce: 14_000,
+  airDensity: 1.2,
+  dragArea: 1.1,
+  rollingResistance: 0.015,
   turnRate: 1.2,
   fullTurnSpeed: 10,
 };
@@ -33,27 +36,54 @@ function driveToEnd(start: CarState, input: DriverInput, seconds: number) {
 }
 
 describe("speed", () => {
-  it("reaches 20 m/s after about 20.1 m with 2 s of full throttle", () => {
-    const end = driveToEnd(atRest, { ...nothing, throttle: 1 }, 2);
-    expect(end.speed).toBeCloseTo(20, 6);
-    expect(end.z).toBeCloseTo(20.083, 3);
-    expect(end.x).toBe(0);
+  const fullThrottle: DriverInput = { ...nothing, throttle: 1 };
+  const fullBrake: DriverInput = { ...nothing, brake: 1 };
+
+  it("reaches about 9.8 m/s after 1 s and 19.5 m/s after 2 s", () => {
+    expect(driveToEnd(atRest, fullThrottle, 1).speed).toBeCloseTo(9.8, 1);
+    expect(driveToEnd(atRest, fullThrottle, 2).speed).toBeCloseTo(19.5, 1);
   });
 
-  it("never goes past top speed", () => {
-    const end = driveToEnd(atRest, { ...nothing, throttle: 1 }, 20);
-    expect(end.speed).toBe(80);
+  it("settles near 76 m/s, where the forces cancel out", () => {
+    const end = driveToEnd(atRest, fullThrottle, 120);
+    expect(end.speed).toBeGreaterThan(75.5);
+    expect(end.speed).toBeLessThan(76.5);
+    expect(forwardForces(end.speed, fullThrottle, params, DT).total).toBeCloseTo(0, 3);
   });
 
-  it("brakes to a stop and never goes negative", () => {
-    const states = drive({ ...atRest, speed: 20 }, { ...nothing, brake: 1 }, 3);
-    expect(Math.min(...states.map((state) => state.speed))).toBe(0);
-    expect(states[states.length - 1].speed).toBe(0);
+  it("stops from 200 km/h in about 71 m", () => {
+    const end = driveToEnd({ ...atRest, speed: 200 / 3.6 }, fullBrake, 6);
+    expect(end.speed).toBeCloseTo(0, 9);
+    expect(end.z).toBeGreaterThan(70);
+    expect(end.z).toBeLessThan(72);
   });
 
-  it("slows by 2 m/s each second when neither pedal is pressed", () => {
-    const end = driveToEnd({ ...atRest, speed: 20 }, nothing, 1);
-    expect(end.speed).toBeCloseTo(18, 6);
+  it("brakes to a stop without being pushed backwards", () => {
+    const states = drive({ ...atRest, speed: 20 }, fullBrake, 3);
+    for (let i = 1; i < states.length; i++) {
+      expect(states[i].speed).toBeGreaterThanOrEqual(0);
+      expect(states[i].speed).toBeLessThanOrEqual(states[i - 1].speed);
+    }
+    expect(states[states.length - 1].speed).toBeCloseTo(0, 9);
+  });
+
+  it("accelerates less when the car is heavier", () => {
+    // From rest: (7000 N - rolling resistance) / 1400 kg = 4.853 m/s².
+    const heavy = { ...params, mass: 1400 };
+    const next = stepCar(atRest, fullThrottle, heavy, DT);
+    expect(next.speed / DT).toBeCloseTo(4.853, 3);
+  });
+
+  it("slows through drag and rolling resistance when coasting", () => {
+    // At 20 m/s: drag 264 N + rolling 103 N = 367 N, and 367 / 700 = 0.524.
+    const next = stepCar({ ...atRest, speed: 20 }, nothing, params, DT);
+    expect((next.speed - 20) / DT).toBeCloseTo(-0.524, 3);
+  });
+
+  it("stays still when parked, even with both pedals pressed", () => {
+    const bothPedals: DriverInput = { throttle: 1, brake: 1, steer: 0 };
+    expect(driveToEnd(atRest, nothing, 5)).toEqual(atRest);
+    expect(driveToEnd(atRest, bothPedals, 5)).toEqual(atRest);
   });
 });
 

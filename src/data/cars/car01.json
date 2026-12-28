@@ -1,0 +1,11 @@
+{
+  "mass": 700,
+  "maxEngineForce": 7000,
+  "maxEnginePower": 300000,
+  "maxBrakeForce": 14000,
+  "airDensity": 1.2,
+  "dragArea": 1.1,
+  "rollingResistance": 0.015,
+  "turnRate": 1.2,
+  "fullTurnSpeed": 10
+}

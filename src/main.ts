@@ -1,4 +1,4 @@
-import carParams from "./data/cars/box.json";
+import carParams from "./data/cars/car01.json";
 import { createKeyboard } from "./input/keyboard";
 import { startLoop } from "./loop";
 import { addBox } from "./render/box";

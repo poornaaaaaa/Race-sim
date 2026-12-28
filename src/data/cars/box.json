@@ -1,8 +1,0 @@
-{
-  "acceleration": 10,
-  "braking": 20,
-  "coasting": 2,
-  "topSpeed": 80,
-  "turnRate": 1.2,
-  "fullTurnSpeed": 10
-}
