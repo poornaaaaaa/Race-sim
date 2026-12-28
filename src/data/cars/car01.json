@@ -6,6 +6,9 @@
   "airDensity": 1.2,
   "dragArea": 1.1,
   "rollingResistance": 0.015,
-  "turnRate": 1.2,
-  "fullTurnSpeed": 10
+  "frontAxleDistance": 1.6,
+  "rearAxleDistance": 1.4,
+  "maxWheelAngle": 0.35,
+  "steerFadeSpeed": 20,
+  "steerRate": 1.5
 }

@@ -56,6 +56,7 @@ export function createDebugPanel(container: HTMLElement): DebugPanel {
       `throttle  ${format(input.throttle, 2)}`,
       `brake     ${format(input.brake, 2)}`,
       `steer     ${format(input.steer, 2)}`,
+      `wheels    ${format(toDegrees(state.wheelAngle), 1)}°`,
       `engine    ${format(forces.engine, 0)} N`,
       `air drag  ${format(forces.drag, 0)} N`,
       `total     ${format(forces.total, 0)} N`,

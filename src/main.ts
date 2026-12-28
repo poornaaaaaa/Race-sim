@@ -8,7 +8,7 @@ import type { DriverInput } from "./sim/driverInput";
 import { lerp } from "./sim/math";
 import { createDebugPanel } from "./ui/debug";
 
-const START: CarState = { x: 0, z: 0, heading: 0, speed: 0 };
+const START: CarState = { x: 0, z: 0, heading: 0, speed: 0, wheelAngle: 0 };
 
 // The two latest physics states. render() draws the car between them.
 let previous = START;

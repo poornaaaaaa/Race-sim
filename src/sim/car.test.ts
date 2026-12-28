@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { forwardForces, stepCar, type CarParams, type CarState } from "./car";
+import {
+  forwardForces,
+  rollingYawRate,
+  stepCar,
+  type CarParams,
+  type CarState,
+} from "./car";
 import type { DriverInput } from "./driverInput";
 
 const DT = 1 / 120;
@@ -14,11 +20,14 @@ const params: CarParams = {
   airDensity: 1.2,
   dragArea: 1.1,
   rollingResistance: 0.015,
-  turnRate: 1.2,
-  fullTurnSpeed: 10,
+  frontAxleDistance: 1.6,
+  rearAxleDistance: 1.4,
+  maxWheelAngle: 0.35,
+  steerFadeSpeed: 20,
+  steerRate: 1.5,
 };
 
-const atRest: CarState = { x: 0, z: 0, heading: 0, speed: 0 };
+const atRest: CarState = { x: 0, z: 0, heading: 0, speed: 0, wheelAngle: 0 };
 const nothing: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 /** Holds the same input for some seconds and returns every state on the way. */
@@ -82,8 +91,10 @@ describe("speed", () => {
 
   it("stays still when parked, even with both pedals pressed", () => {
     const bothPedals: DriverInput = { throttle: 1, brake: 1, steer: 0 };
-    expect(driveToEnd(atRest, nothing, 5)).toEqual(atRest);
-    expect(driveToEnd(atRest, bothPedals, 5)).toEqual(atRest);
+    for (const input of [nothing, bothPedals]) {
+      const { x, z, heading, speed } = driveToEnd(atRest, input, 5);
+      expect([x, z, heading, speed]).toEqual([0, 0, 0, 0]);
+    }
   });
 });
 
@@ -98,9 +109,29 @@ describe("steering", () => {
     expect(left.x).toBeGreaterThan(0);
   });
 
-  it("cannot turn on the spot", () => {
+  it("turns the wheels but not the car at a standstill", () => {
     const end = driveToEnd(atRest, { ...nothing, steer: 1 }, 2);
-    expect(end).toEqual(atRest);
+    expect(end).toEqual({ ...atRest, wheelAngle: -0.35 });
+  });
+
+  it("drives a 29.9 m radius circle with the wheels at 0.1 rad", () => {
+    const yawRate = rollingYawRate(10, 0.1, params);
+    expect(yawRate).toBeCloseTo(0.334, 3);
+    expect(10 / yawRate).toBeCloseTo(29.9, 1);
+  });
+
+  it("turns the wheels no faster than the steering rate", () => {
+    // 1.5 rad/s for 0.1 s is 0.15 rad, well short of the 0.35 rad limit.
+    const end = driveToEnd(atRest, { ...nothing, steer: -1 }, 0.1);
+    expect(end.wheelAngle).toBeCloseTo(0.15, 6);
+  });
+
+  it("halves the steering limit at the fade speed", () => {
+    // Enough throttle to cancel the 367 N of resistance and hold 20 m/s.
+    const hold: DriverInput = { throttle: 367.005 / 7000, brake: 0, steer: -1 };
+    const end = driveToEnd({ ...atRest, speed: 20 }, hold, 1);
+    expect(end.speed).toBeCloseTo(20, 3);
+    expect(end.wheelAngle).toBeCloseTo(0.175, 4);
   });
 });
 
