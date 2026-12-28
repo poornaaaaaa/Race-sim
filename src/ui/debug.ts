@@ -8,6 +8,7 @@ import { toDegrees, toKmh } from "./units";
 // Text that changes 60 times a second is unreadable, so refresh less often.
 const REFRESH_INTERVAL = 0.1; // seconds
 const AVERAGE_OVER = 1; // seconds
+const BAR_LENGTH = 12; // characters, for an axle that carries the whole car
 
 export interface DebugPanel {
   /** Call once per physics step. */
@@ -56,7 +57,9 @@ export function createDebugPanel(
     lastRefresh = now;
 
     const speed = Math.hypot(state.vx, state.vz);
-    const sidewaysG = forces.left / params.mass / GRAVITY;
+    const weight = params.mass * GRAVITY;
+    const sidewaysG = forces.left / weight;
+    const { front, rear } = forces;
 
     // These are the raw physics values, not the blended ones used for drawing.
     text.textContent = [
@@ -69,8 +72,10 @@ export function createDebugPanel(
       `brake     ${format(input.brake, 2)}`,
       `steer     ${format(input.steer, 2)}`,
       `wheels    ${format(toDegrees(state.wheelAngle), 1)}°`,
-      `slip      front ${format(toDegrees(forces.front.slip), 1)}°`,
-      `          rear  ${format(toDegrees(forces.rear.slip), 1)}°`,
+      `slip      front ${format(toDegrees(front.slip), 1)}°`,
+      `          rear  ${format(toDegrees(rear.slip), 1)}°`,
+      `load      front ${format(front.load, 0)} N ${bar(front.load / weight)}`,
+      `          rear  ${format(rear.load, 0)} N ${bar(rear.load / weight)}`,
       `yaw rate  ${format(toDegrees(state.yawRate), 0)}°/s`,
       `sideways  ${format(sidewaysG, 2)} g`,
       `engine    ${format(forces.engine, 0)} N`,
@@ -80,6 +85,14 @@ export function createDebugPanel(
   }
 
   return { countStep: steps.tick, update };
+}
+
+/** Draws a share from 0 to 1 as a bar of text. */
+function bar(share: number): string {
+  // These characters are 1/8 to 8/8 of a block wide, so the bar moves smoothly.
+  const eighths = Math.round(share * BAR_LENGTH * 8);
+  const partial = " ▏▎▍▌▋▊▉"[eighths % 8].trim();
+  return "█".repeat(Math.floor(eighths / 8)) + partial;
 }
 
 function format(value: number, decimals: number): string {
