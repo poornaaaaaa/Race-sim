@@ -14,7 +14,10 @@ export interface Arrow {
 export function createArrow(colour: string): Arrow {
   const object = new THREE.Group();
   // This material ignores light, so the colour matches the graph exactly.
-  const material = new THREE.MeshBasicMaterial({ color: colour });
+  const material = new THREE.MeshBasicMaterial({
+    color: colour,
+    toneMapped: false, // keep the exact colour that the graph uses
+  });
 
   // One metre long and starting at the origin, so scaling sets its length.
   const shaftGeometry = new THREE.BoxGeometry(1, SHAFT_WIDTH, SHAFT_WIDTH);

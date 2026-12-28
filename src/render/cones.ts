@@ -41,5 +41,6 @@ export function addCones(scene: THREE.Scene, area: PracticeArea): void {
       new THREE.Matrix4().makeTranslation(x, CONE_HEIGHT / 2, z),
     );
   });
+  cones.castShadow = true;
   scene.add(cones);
 }

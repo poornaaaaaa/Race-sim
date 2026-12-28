@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addDaylight, type Daylight } from "./daylight";
 
 /** What the rest of the app needs in order to add objects and draw them. */
 export interface View {
@@ -7,6 +8,8 @@ export interface View {
   follow: (x: number, z: number, heading: number) => void;
   /** Switches between the chase camera and the top-down one. */
   toggleCamera: () => void;
+  /** Changes the time of day. */
+  setDaylight: (daylight: Daylight) => void;
   render: () => void;
 }
 
@@ -20,7 +23,6 @@ const TOP_DOWN_HEIGHT = 40; // metres above the ground
 
 export function createView(container: HTMLElement): View {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#9ec5e8");
 
   // Field of view in degrees, aspect ratio, then the nearest and farthest
   // distances (in metres) that get drawn. resize() sets the real aspect ratio.
@@ -30,7 +32,7 @@ export function createView(container: HTMLElement): View {
   container.appendChild(renderer.domElement);
 
   addGround(scene);
-  addLights(scene);
+  const setDaylight = addDaylight(scene, renderer);
 
   let isTopDown = false;
 
@@ -79,7 +81,7 @@ export function createView(container: HTMLElement): View {
   window.addEventListener("resize", resize);
   resize();
 
-  return { scene, follow, toggleCamera, render };
+  return { scene, follow, toggleCamera, setDaylight, render };
 }
 
 function addGround(scene: THREE.Scene): void {
@@ -89,6 +91,7 @@ function addGround(scene: THREE.Scene): void {
   );
   // A plane is created standing upright, so tip it back to lie flat.
   ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   const grid = new THREE.GridHelper(
@@ -100,16 +103,4 @@ function addGround(scene: THREE.Scene): void {
   // Two surfaces at the same height flicker ("z-fighting"), so lift it 1 cm.
   grid.position.y = 0.01;
   scene.add(grid);
-}
-
-function addLights(scene: THREE.Scene): void {
-  // Shines from this position towards (0, 0, 0), like the sun. The uneven
-  // numbers give each visible side of the box a different brightness.
-  const sun = new THREE.DirectionalLight("#ffffff", 2);
-  sun.position.set(5, 10, -3);
-  scene.add(sun);
-
-  // Soft light from every direction. With the sun alone, any side of the box
-  // facing away from it is completely black.
-  scene.add(new THREE.HemisphereLight("#ffffff", "#8a9a8a", 1.5));
 }

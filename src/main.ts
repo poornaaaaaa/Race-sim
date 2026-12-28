@@ -1,4 +1,5 @@
 import carParams from "./data/cars/car01.json";
+import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
@@ -10,6 +11,7 @@ import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { createDebugPanel } from "./ui/debug";
+import { createLightPanel } from "./ui/lightPanel";
 
 // A copy, because the tuning sliders change it while the car drives.
 const params: CarParams = { ...carParams };
@@ -24,6 +26,7 @@ const car = addCar(view.scene, params);
 addCones(view.scene, practiceArea);
 const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
 const debug = createDebugPanel(document.body, params);
+createLightPanel(document.body, structuredClone(lightData), view.setDaylight);
 
 function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.

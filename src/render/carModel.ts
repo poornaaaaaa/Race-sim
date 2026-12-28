@@ -42,6 +42,8 @@ export function addCar(
     new THREE.MeshStandardMaterial({ color: "tomato" }),
   );
   body.position.y = GROUND_CLEARANCE + BODY.height / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
   car.add(body);
 
   const wheelGeometry = new THREE.CylinderGeometry(
@@ -57,6 +59,8 @@ export function addCar(
   function addWheel(x: number, z: number): THREE.Mesh {
     const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
     wheel.position.set(x, WHEEL_RADIUS, z);
+    wheel.castShadow = true;
+    wheel.receiveShadow = true;
     car.add(wheel);
     return wheel;
   }
@@ -84,7 +88,7 @@ export function addCar(
   travelGeometry.translate(0, 0, 0.5);
   const travelLine = new THREE.Mesh(
     travelGeometry,
-    new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
   );
   travelLine.position.y = ARROW_HEIGHT;
   car.add(travelLine);

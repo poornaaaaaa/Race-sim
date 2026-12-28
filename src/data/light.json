@@ -1,0 +1,32 @@
+{
+  "chosen": "morning",
+  "times": {
+    "morning": {
+      "sunHeight": 20,
+      "sunCompass": 110,
+      "sunStrength": 4,
+      "sunWarmth": 0.3,
+      "skyStrength": 0.3,
+      "haze": 3,
+      "exposure": 0.5
+    },
+    "midday": {
+      "sunHeight": 60,
+      "sunCompass": 180,
+      "sunStrength": 4,
+      "sunWarmth": 0,
+      "skyStrength": 0.3,
+      "haze": 2,
+      "exposure": 0.5
+    },
+    "evening": {
+      "sunHeight": 7,
+      "sunCompass": 300,
+      "sunStrength": 4,
+      "sunWarmth": 0.8,
+      "skyStrength": 0.6,
+      "haze": 6,
+      "exposure": 0.8
+    }
+  }
+}
