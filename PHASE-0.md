@@ -51,10 +51,11 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
 - **I write:** the accumulator `while` loop, and the `lerp(a, b, t)` function
   used to blend between the last two physics states.
 - **Done when:**
-  - [ ] A test box sliding at a constant 5 m/s covers 50 m in 10 s, both
+  - [x] A test box sliding at a constant 5 m/s covers 50 m in 10 s, both
         normally and with the 30 fps cap on
-  - [ ] Its movement looks smooth, not jittery
-  - [ ] Switching tabs for 10 s and coming back does not break anything
+  - [x] Its movement looks smooth, not jittery
+  - [x] Switching tabs for 10 s and coming back does not break anything
+        (tested with a simulated 10 s gap)
   - [ ] I can explain why physics should not run once per drawn frame
 
 ## Step 3: Input

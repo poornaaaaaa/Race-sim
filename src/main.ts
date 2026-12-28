@@ -1,6 +1,7 @@
 import { startLoop } from "./loop";
 import { addBox } from "./render/box";
 import { createView } from "./render/scene";
+import { lerp } from "./sim/math";
 
 const view = createView(document.body);
 const box = addBox(view.scene);
@@ -10,10 +11,12 @@ const box = addBox(view.scene);
 const SPEED = 5; // m/s
 const TRACK_LENGTH = 50; // metres
 let z = 0;
+let previousZ = 0; // z before the latest step, so render can blend the two
 let direction = 1; // 1 = away from the camera, -1 = back towards it
 let tripStartMs = performance.now();
 
 function step(dt: number): void {
+  previousZ = z;
   z += SPEED * direction * dt;
 
   const reachedEnd = direction === 1 ? z >= TRACK_LENGTH : z <= 0;
@@ -28,8 +31,10 @@ function step(dt: number): void {
   }
 }
 
-function render(): void {
-  box.position.z = z;
+function render(alpha: number): void {
+  // Frames rarely line up with physics steps. Drawing z itself would make the
+  // box move by uneven amounts, so draw it between the last two states.
+  box.position.z = lerp(previousZ, z, alpha);
   view.render();
 }
 
