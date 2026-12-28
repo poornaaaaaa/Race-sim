@@ -59,4 +59,11 @@ This is an original racing series. Do not use real Formula 1, FIA, team,
 driver or sponsor names or logos anywhere in code, assets or docs.
 
 ## Current phase
-Phase 1: car physics (tyres, weight transfer, engine and gears). See PHASE-1.md.
+Several phases are built side by side. Read PARALLEL.md, then run
+`git branch --show-current` to find which plan to follow:
+- `phase-1-car`: PHASE-1.md
+- `phase-2-tracks`: PHASE-2.md
+- `phase-3-look`: PHASE-3.md
+- `main`: merging and testing only. Do not build features here.
+Work only on this branch's phase and its files. Before each step, check that the
+steps it needs from other phases are already merged. If not, stop and tell me.
