@@ -87,10 +87,10 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
   - The same list of inputs run twice gives exactly the same final state
   - Braking stops at 0 and never goes negative
 - **Done when:**
-  - [ ] All tests pass
-  - [ ] D turns right on screen, A turns left
-  - [ ] The box cannot spin on the spot
-  - [ ] Nothing in `src/sim/` imports Three.js or touches the browser page
+  - [x] All tests pass
+  - [x] D turns right on screen, A turns left
+  - [x] The box cannot spin on the spot
+  - [x] Nothing in `src/sim/` imports Three.js or touches the browser page
 
 ## Step 5: Debug overlay
 

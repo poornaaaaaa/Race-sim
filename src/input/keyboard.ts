@@ -30,9 +30,9 @@ export function toDriverInput(heldKeys: ReadonlySet<string>): DriverInput {
 
 /**
  * Starts listening to the keyboard. Returns a function that gives the driver's
- * input at the moment it is called.
+ * input at the moment it is called. onReset runs once each time R is pressed.
  */
-export function createKeyboard(): () => DriverInput {
+export function createKeyboard(onReset: () => void): () => DriverInput {
   const heldKeys = new Set<string>();
 
   window.addEventListener("keydown", (event) => {
@@ -42,6 +42,8 @@ export function createKeyboard(): () => DriverInput {
       heldKeys.clear();
       return;
     }
+    // Not part of DriverInput: resetting is a game command, not driving.
+    if (event.code === "KeyR" && !event.repeat) onReset();
     if (!DRIVING_KEYS.has(event.code)) return;
 
     event.preventDefault(); // stops the arrow keys scrolling the page

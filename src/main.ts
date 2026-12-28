@@ -1,56 +1,44 @@
+import carParams from "./data/cars/box.json";
 import { createKeyboard } from "./input/keyboard";
 import { startLoop } from "./loop";
 import { addBox } from "./render/box";
 import { createView } from "./render/scene";
+import { stepCar, type CarState } from "./sim/car";
 import { lerp } from "./sim/math";
+
+const START: CarState = { x: 0, z: 0, heading: 0, speed: 0 };
+
+// The two latest physics states. render() draws the car between them.
+let previous = START;
+let current = START;
 
 const view = createView(document.body);
 const box = addBox(view.scene);
-const readInput = createKeyboard();
+const readInput = createKeyboard(reset);
 
-// Temporary Step 2 test: slide the box back and forth between 0 m and 50 m at
-// 5 m/s, so each trip should take 10 s. Step 4 replaces this with stepCar.
-const SPEED = 5; // m/s
-const TRACK_LENGTH = 50; // metres
-let z = 0;
-let previousZ = 0; // z before the latest step, so render can blend the two
-let direction = 1; // 1 = away from the camera, -1 = back towards it
-let tripStartMs = performance.now();
-
-// Temporary Step 3 test: print the driver input whenever it changes. Step 4
-// passes it to stepCar instead.
-let lastPrinted = "";
-
-function printInput(): void {
-  const { throttle, brake, steer } = readInput();
-  const text = `throttle ${throttle}  brake ${brake}  steer ${steer}`;
-  if (text === lastPrinted) return;
-  console.log(text);
-  lastPrinted = text;
+function reset(): void {
+  // Both, or the box would be drawn sliding back to the start for one step.
+  previous = START;
+  current = START;
 }
 
 function step(dt: number): void {
-  printInput();
-
-  previousZ = z;
-  z += SPEED * direction * dt;
-
-  const reachedEnd = direction === 1 ? z >= TRACK_LENGTH : z <= 0;
-  if (reachedEnd) {
-    direction = -direction;
-
-    // Timed with the real clock, so it checks the loop from the outside.
-    const nowMs = performance.now();
-    const seconds = (nowMs - tripStartMs) / 1000;
-    console.log(`${TRACK_LENGTH} m in ${seconds.toFixed(2)} s`);
-    tripStartMs = nowMs;
-  }
+  previous = current;
+  current = stepCar(current, readInput(), carParams, dt);
 }
 
 function render(alpha: number): void {
-  // Frames rarely line up with physics steps. Drawing z itself would make the
-  // box move by uneven amounts, so draw it between the last two states.
-  box.position.z = lerp(previousZ, z, alpha);
+  const x = lerp(previous.x, current.x, alpha);
+  const z = lerp(previous.z, current.z, alpha);
+  const heading = lerp(previous.heading, current.heading, alpha);
+
+  box.position.x = x;
+  box.position.z = z;
+  box.rotation.y = heading;
+
+  // The camera uses the same blended values as the box. Following the raw
+  // physics state instead would make the box shake on screen.
+  view.follow(x, z, heading);
   view.render();
 }
 
