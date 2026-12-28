@@ -25,6 +25,7 @@ import {
   type World,
 } from "./sim/world";
 import { chooseTrack } from "./tracks";
+import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
 import { createLightPanel } from "./ui/lightPanel";
 
@@ -44,7 +45,9 @@ let previous = start;
 let current = start;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
-const view = createView(document.body, cameraData, isPractice);
+const cameraSettings = { ...cameraData }; // its sliders change this copy
+const view = createView(document.body, cameraSettings, isPractice);
+createCameraPanel(document.body, cameraSettings);
 const car = addCar(view.scene, params);
 
 let trackside: Trackside | undefined;

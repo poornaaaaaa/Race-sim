@@ -1,4 +1,5 @@
 import type { Daylight } from "../render/daylight";
+import { createPanel } from "./panel";
 import { addCopyButton, addSlider, type SliderRange } from "./slider";
 
 /** What src/data/light.json holds. */
@@ -29,17 +30,7 @@ export function createLightPanel(
   light: LightFile,
   onChange: (daylight: Daylight) => void,
 ): void {
-  const panel = document.createElement("div");
-  panel.className = "debug-panel light-panel";
-  panel.hidden = true;
-  container.appendChild(panel);
-
-  window.addEventListener("keydown", (event) => {
-    const isShortcut = event.metaKey || event.ctrlKey || event.altKey;
-    if (event.code === "KeyL" && !event.repeat && !isShortcut) {
-      panel.hidden = !panel.hidden;
-    }
-  });
+  const panel = createPanel(container, "light-panel", "KeyL");
 
   const buttons = Object.keys(light.times).map((time) => {
     const button = document.createElement("button");

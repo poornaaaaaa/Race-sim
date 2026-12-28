@@ -39,6 +39,7 @@ Then open the address it prints, usually http://localhost:5173.
 | Backtick (`` ` ``) | Show or hide the debug panel and the tuning sliders |
 | L | Show or hide the light panel: night or day, sun, sky and exposure |
 | M | Sound off and on. It starts at the first key or click |
+| V | Show or hide the camera panel |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
 ## Tracks
