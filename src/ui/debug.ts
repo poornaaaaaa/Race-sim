@@ -66,6 +66,8 @@ export function createDebugPanel(
       `FPS       ${format(frames.measure(now), 0)}`,
       `physics   ${format(steps.measure(now), 0)} steps/s`,
       `speed     ${format(toKmh(speed), 0)} km/h`,
+      `gear      ${state.gear}${state.shiftTimer > 0 ? " (shifting)" : ""}`,
+      `rpm       ${format(forces.rpm, 0)}`,
       `heading   ${format(toDegrees(state.heading), 0)}°`,
       `position  x ${format(state.x, 1)}  z ${format(state.z, 1)} m`,
       `throttle  ${format(input.throttle, 2)}`,

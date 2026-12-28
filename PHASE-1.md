@@ -270,8 +270,8 @@ This is the hardest step and the most important one. Take several sessions.
     never shifts back down on the way
   - Top speed is about 273 km/h, in 6th gear
 - **Done when:**
-  - [ ] Tests pass, and I can see the RPM drop at each shift
-  - [ ] The car never flickers between two gears
+  - [x] Tests pass, and I can see the RPM drop at each shift
+  - [x] The car never flickers between two gears
   - [ ] I set "shift down below" to 9000, saw what happened, and can explain why
         the two shift points must be far apart
 
