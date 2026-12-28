@@ -37,8 +37,8 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
 - **I write:** the code that creates a 2 x 1 x 5 m box and places it so it sits
   on the ground instead of sinking through it.
 - **Done when:**
-  - [ ] I see a box on a grid, and resizing the window does not stretch it
-  - [ ] The browser console has no errors
+  - [x] I see a box on a grid, and resizing the window does not stretch it
+  - [x] The browser console has no errors
   - [ ] I can explain what the scene, camera and renderer each do
 
 ## Step 2: The fixed-timestep loop
