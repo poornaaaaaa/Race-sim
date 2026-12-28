@@ -244,8 +244,8 @@ the latest `main` first, and make this change small.
   reports length, tightest radius and any folded edges, and a performance check.
 - **Done when:**
   - [ ] I can drive three laps in a row without leaving the track
-  - [ ] The check script finds no problems
-  - [ ] It still runs at 60 fps
+  - [x] The check script finds no problems
+  - [x] It still runs at 60 fps
   - [ ] I changed at least one corner because it was not fun, and noted why
 
 ## Phase 2 is finished when

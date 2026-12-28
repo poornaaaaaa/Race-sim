@@ -32,3 +32,24 @@ export function createRateMeter(windowSeconds: number) {
     },
   };
 }
+
+/**
+ * Finds the slowest frame of the last windowSeconds. An average of 60 fps can
+ * hide one frame that takes 100 ms, but you do see that as a stutter.
+ */
+export function createSlowestMeter(windowSeconds: number) {
+  const frames: { time: number; duration: number }[] = [];
+  let last: number | undefined;
+
+  return {
+    /** Call once per frame. Returns the slowest frame in seconds. */
+    tick(time: number): number {
+      if (last !== undefined) frames.push({ time, duration: time - last });
+      last = time;
+      while (frames.length > 0 && time - frames[0].time > windowSeconds) {
+        frames.shift();
+      }
+      return Math.max(0, ...frames.map(({ duration }) => duration));
+    },
+  };
+}

@@ -4,7 +4,7 @@ import { GRAVITY, type CarForces } from "../sim/forces";
 import { locate } from "../sim/track/locate";
 import type { Track } from "../sim/track/track";
 import { surfacesUnder } from "../sim/world";
-import { createRateMeter } from "./rate";
+import { createRateMeter, createSlowestMeter } from "./rate";
 import { addTuning } from "./tuning";
 import { addTyreGraph } from "./tyreGraph";
 import { toDegrees, toKmh } from "./units";
@@ -12,6 +12,7 @@ import { toDegrees, toKmh } from "./units";
 // Text that changes 60 times a second is unreadable, so refresh less often.
 const REFRESH_INTERVAL = 0.1; // seconds
 const AVERAGE_OVER = 1; // seconds
+const SLOWEST_OF = 5; // seconds, long enough to notice the number
 const BAR_LENGTH = 12; // characters, for an axle that carries the whole car
 
 export interface DebugPanel {
@@ -59,6 +60,7 @@ export function createDebugPanel(
 
   const frames = createRateMeter(AVERAGE_OVER);
   const steps = createRateMeter(AVERAGE_OVER);
+  const slowest = createSlowestMeter(SLOWEST_OF);
   let lastRefresh = -Infinity; // so the first frame fills the panel
 
   function update(
@@ -68,8 +70,9 @@ export function createDebugPanel(
     track?: Track,
   ): void {
     frames.tick();
-
     const now = performance.now() / 1000;
+    const slowestFrame = slowest.tick(now) * 1000;
+
     if (now - lastRefresh < REFRESH_INTERVAL) return;
     lastRefresh = now;
 
@@ -80,7 +83,7 @@ export function createDebugPanel(
 
     // These are the raw physics values, not the blended ones used for drawing.
     text.textContent = [
-      `FPS       ${format(frames.measure(now), 0)}`,
+      `FPS       ${format(frames.measure(now), 0)} (slowest ${format(slowestFrame, 0)} ms)`,
       `physics   ${format(steps.measure(now), 0)} steps/s`,
       `speed     ${format(toKmh(speed), 0)} km/h`,
       `gear      ${state.gear}${state.shiftTimer > 0 ? " (shifting)" : ""}`,

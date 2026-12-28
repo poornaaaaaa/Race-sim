@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { createRateMeter } from "./rate";
+import { describe, expect, it } from "vitest";
+import { createRateMeter, createSlowestMeter } from "./rate";
 
 /** Ticks at a steady rate, measuring ten times a second like the panel does. */
 function run(
@@ -30,4 +30,22 @@ it("returns 0 for the first measurement, when no time has passed", () => {
   const meter = createRateMeter(1);
   meter.tick();
   expect(meter.measure(5)).toBe(0);
+});
+
+describe("createSlowestMeter", () => {
+  it("remembers one slow frame between fast ones", () => {
+    const meter = createSlowestMeter(3);
+    expect(meter.tick(0)).toBe(0);
+    expect(meter.tick(0.01)).toBeCloseTo(0.01, 9);
+    expect(meter.tick(0.11)).toBeCloseTo(0.1, 9);
+    expect(meter.tick(0.12)).toBeCloseTo(0.1, 9);
+  });
+
+  it("forgets frames that are older than its window", () => {
+    const meter = createSlowestMeter(1);
+    meter.tick(0);
+    meter.tick(0.5); // slow
+    for (let time = 0.51; time < 1.6; time += 0.01) meter.tick(time);
+    expect(meter.tick(1.61)).toBeLessThan(0.02);
+  });
 });
