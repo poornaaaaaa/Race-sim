@@ -1,7 +1,6 @@
 import carParams from "./data/cars/car01.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
-import track01 from "./data/tracks/track01.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
@@ -13,6 +12,7 @@ import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { buildTrack } from "./sim/track/track";
+import { chooseTrack } from "./tracks";
 import { createDebugPanel } from "./ui/debug";
 import { createLightPanel } from "./ui/lightPanel";
 
@@ -21,7 +21,7 @@ const params: CarParams = { ...carParams };
 
 // The cones would stand on the road, so they have their own page: /?practice
 const isPractice = new URLSearchParams(location.search).has("practice");
-const track = buildTrack(track01);
+const track = buildTrack(chooseTrack(location.search));
 const [{ x, z, heading }] = track.samples; // the start line
 const start: CarState = isPractice ? PARKED : { ...PARKED, x, z, heading };
 
