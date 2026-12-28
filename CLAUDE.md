@@ -59,4 +59,4 @@ This is an original racing series. Do not use real Formula 1, FIA, team,
 driver or sponsor names or logos anywhere in code, assets or docs.
 
 ## Current phase
-Phase 0: foundations (scene, loop, input, a drivable box, debug overlay).
+Phase 1: car physics (tyres, weight transfer, engine and gears). See PHASE-1.md.
