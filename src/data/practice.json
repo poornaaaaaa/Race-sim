@@ -1,0 +1,4 @@
+{
+  "slalom": { "x": 0, "z": 60, "cones": 8, "spacing": 25 },
+  "circle": { "x": 65, "z": 60, "cones": 32, "radius": 40 }
+}

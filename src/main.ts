@@ -1,7 +1,9 @@
 import carParams from "./data/cars/car01.json";
+import practiceArea from "./data/practice.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
+import { addCones } from "./render/cones";
 import { createView } from "./render/scene";
 import { PARKED, stepCar } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
@@ -16,6 +18,7 @@ let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 const view = createView(document.body);
 const car = addCar(view.scene, carParams);
+addCones(view.scene, practiceArea);
 const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
 const debug = createDebugPanel(document.body, carParams);
 
