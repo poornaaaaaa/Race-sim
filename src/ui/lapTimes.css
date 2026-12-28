@@ -1,0 +1,50 @@
+/* The lap times, just left of the race display. Everything is in em, and follows
+   the height of the window like the display. The colours are from STYLE.md. */
+.lap-times {
+  position: fixed;
+  bottom: 1.25em;
+  /* Half the display, less its slope. A narrow gap stays between the two. */
+  right: calc(50% + 12.4em);
+  display: grid;
+  gap: 0.5em;
+  padding: 0.75em 2em;
+  color: #f4f8ff;
+  font: 500 clamp(12px, 2.1vh, 24px) / 1 system-ui, sans-serif;
+  pointer-events: none;
+}
+.lap-times[hidden] {
+  display: none;
+}
+/* The same dark plate as the race display, and both sides follow its slope. */
+.lap-times::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(3 4 12 / 74%);
+  clip-path: polygon(1.7em 0, 100% 0, calc(100% - 1.7em) 100%, 0 100%);
+}
+.lap-times div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.lap-time {
+  display: block;
+  height: 1.05em;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(255 255 255 / 9%);
+  stroke-width: 2;
+  stroke-linejoin: bevel;
+}
+.lap-time .lit {
+  stroke: currentColor;
+}
+.lap-times .current .lap-time {
+  height: 1.9em;
+}
+.lap-times .new-best .lap-time {
+  color: #19c8ff;
+}

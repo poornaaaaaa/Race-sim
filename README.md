@@ -35,13 +35,13 @@ Then open the address it prints, usually http://localhost:5173.
 | W or Up | Accelerate |
 | S or Down | Brake. Hold it when stopped to drive backwards |
 | A, D or Left, Right | Steer |
-| R | Back to the start |
+| R | Back to the start. The best lap stays |
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows |
 | L | Show or hide the light panel: night or day, sun, sky and exposure |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
-| H | Show or hide the race display and the mini-map |
+| H | Show or hide the race display, the lap times and the mini-map |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
 ## Tracks
@@ -64,6 +64,11 @@ gear and turn white just before the car shifts up. The bars along the sides are
 the pedals: brake on the left and throttle on the right.
 
 Open http://localhost:5173/hud-test.html to try the display with sliders.
+
+The lap times are on its left: this lap, the last one and the best one. The clock
+starts when you move off. A new best lap turns cyan, and it is still there on your
+next visit, unless the car or the track has changed. Laps driven with changed
+tuning sliders are not saved.
 
 The mini-map is drawn from the track itself, so every new track has one. The
 bright part is what you have driven of this lap.

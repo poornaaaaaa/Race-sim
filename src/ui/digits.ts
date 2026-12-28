@@ -15,8 +15,12 @@ const SHAPES = [
 ];
 // R, for reverse gear.
 const LETTER_R = "M0 16V0H7.5L10 2.5V6L7.5 8.5H0M5.5 8.5L10 16";
+const COLON = "M0 4V6M0 10V12";
+const POINT = "M0 15V17";
 const SVG = "http://www.w3.org/2000/svg";
 const MARGIN = 1.5; // room for the thickness of the strips
+const DIGIT_WIDTH = 10 + 2 * MARGIN + 1; // from one digit to the next
+const MARK_WIDTH = 2 * MARGIN + 2; // the same for a colon or a point
 
 /**
  * The digits to show for a whole number, always the same amount of them. A digit
@@ -44,19 +48,8 @@ export function addNumber(
   className: string,
   count: number,
 ): (value: number | "R") => void {
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", className);
-  const advance = 10 + 2 * MARGIN + 1; // from one digit to the next
-  svg.setAttribute("viewBox", `0 0 ${advance * count - 1} ${16 + 2 * MARGIN}`);
-  container.appendChild(svg);
-
-  const paths = Array.from({ length: count }, (_, i) => {
-    const path = document.createElementNS(SVG, "path");
-    const x = MARGIN + i * advance;
-    path.setAttribute("transform", `translate(${x} ${MARGIN})`);
-    svg.appendChild(path);
-    return path;
-  });
+  const widths = Array.from({ length: count }, () => DIGIT_WIDTH);
+  const paths = addPaths(container, className, widths);
 
   let shown: number | "R" | undefined;
   return (value) => {
@@ -72,4 +65,69 @@ export function addNumber(
       paths[i].setAttribute("class", isLit ? "lit" : "");
     });
   };
+}
+
+/**
+ * A time as text, such as 1:02.345. It is cut off and not rounded, like on a real
+ * timing screen: 59.9996 has not reached a minute yet.
+ */
+export function formatTime(seconds: number, decimals: number): string {
+  const scale = 10 ** decimals;
+  // The tiny extra repairs numbers such as 1.001, which is stored a hair lower.
+  const parts = Math.floor(Math.min(seconds, 599.999) * scale + 1e-6);
+  const minutes = Math.floor(parts / (60 * scale));
+  const rest = String(parts % (60 * scale)).padStart(2 + decimals, "0");
+  return `${minutes}:${rest.slice(0, 2)}.${rest.slice(2)}`;
+}
+
+/**
+ * Adds a time of up to 9:59.999. Returns a function that changes it. Without a
+ * time all its strips are unlit.
+ */
+export function addTime(
+  container: HTMLElement,
+  className: string,
+  decimals: number,
+): (seconds: number | undefined) => void {
+  const isMark = (sign: string) => sign === ":" || sign === ".";
+  const widths = [...formatTime(0, decimals)].map((sign) =>
+    isMark(sign) ? MARK_WIDTH : DIGIT_WIDTH,
+  );
+  const paths = addPaths(container, className, widths);
+
+  let shown: string | undefined;
+  return (seconds) => {
+    const text = formatTime(seconds ?? 0, decimals);
+    const state = seconds === undefined ? "none" : text;
+    if (state === shown) return;
+    shown = state;
+
+    [...text].forEach((sign, i) => {
+      const mark = sign === ":" ? COLON : POINT;
+      paths[i].setAttribute("d", isMark(sign) ? mark : SHAPES[Number(sign)]);
+      paths[i].setAttribute("class", seconds === undefined ? "" : "lit");
+    });
+  };
+}
+
+/** Adds a drawing with one empty path for every sign, next to each other. */
+function addPaths(
+  container: HTMLElement,
+  className: string,
+  widths: number[],
+): SVGPathElement[] {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("class", className);
+  container.appendChild(svg);
+
+  let x = MARGIN;
+  const paths = widths.map((width) => {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("transform", `translate(${x} ${MARGIN})`);
+    svg.appendChild(path);
+    x += width;
+    return path;
+  });
+  svg.setAttribute("viewBox", `0 0 ${x - MARGIN - 1} ${16 + 2 * MARGIN}`);
+  return paths;
 }
