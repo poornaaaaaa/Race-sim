@@ -34,6 +34,7 @@ import type { DriverInput } from "./sim/driverInput";
 import {
   driveToEnd,
   litRedLights,
+  qualifyingOrder,
   standings,
   withShelter,
 } from "./sim/race/race";
@@ -49,9 +50,10 @@ import { createHud } from "./ui/hud";
 import { createLapTimes } from "./ui/lapTimes";
 import { createLightPanel } from "./ui/lightPanel";
 import { createMiniMap } from "./ui/miniMap";
+import { createNotice } from "./ui/notice";
 import { pressInMenu } from "./ui/padMenu";
 import { createRaceBoard } from "./ui/raceBoard";
-import { createResults } from "./ui/results";
+import { createResults, type ResultKind } from "./ui/results";
 import { createStartLights } from "./ui/startLights";
 import { createStartMenu } from "./ui/startMenu";
 import { toKmh } from "./ui/units";
@@ -131,6 +133,7 @@ const miniMap = world && createMiniMap(document.body, world.track, colours);
 const lapTimes = world && createLapTimes(document.body);
 const raceBoard = createRaceBoard(document.body, everyone, playerIndex);
 const startLights = createStartLights(document.body);
+const notice = createNotice(document.body);
 // Buttons of a gamepad that do something while driving. In a menu, they use that.
 const padCommands: Partial<Record<PadButton, () => void>> = {
   start: () => openMenu(true),
@@ -164,8 +167,10 @@ const menu =
     },
   );
 const results = createResults(document.body, everyone, playerIndex, {
-  raceAgain: () => begin(game.restart),
-  showPoints: () => {
+  next: (kind) => {
+    if (kind === "race") begin(game.restart);
+    if (kind === "qualifying") begin(game.startQualifiedRace);
+    if (kind !== "championship") return;
     scoreRace();
     championshipTable.open();
   },
@@ -214,10 +219,10 @@ function open(id: string, choice: Arrival): void {
   else goToTrack(id, choice);
 }
 
-function start({ mode, laps, level }: Arrival): void {
+function start({ mode, ...choice }: Arrival): void {
   championship.leaveRace();
   if (mode === "championship") championship.enterRace();
-  begin(mode === "alone" ? game.driveAlone : () => game.startRace({ laps, level }));
+  begin(mode === "alone" ? game.driveAlone : () => game.startRace(choice));
 }
 
 /** Shows the table. The first time, it begins with what the menu says. */
@@ -230,7 +235,8 @@ function openChampionship(choice: RaceChoice): void {
 /** Gives the points, without waiting for the others to reach the finish. */
 function scoreRace(): void {
   const race = game.race();
-  if (!race || !championship.isRacing() || !playerFinished()) return;
+  if (!race || race.rules.isQualifying || !playerFinished()) return;
+  if (!championship.isRacing()) return;
   const end = driveToEnd(race.now, race.rules, FIXED_DT);
   championship.record(standings(end).map(({ index }) => everyone[index].name));
 }
@@ -247,7 +253,7 @@ function begin(placeCars: () => void): void {
   placeCars();
   sound.setPaused(false);
   results.close();
-  lapSession?.restart();
+  lapSession?.restart(game.race()?.rules.isQualifying);
   view.snapCamera();
   tyreEffects.lift();
 }
@@ -287,7 +293,9 @@ function render(alpha: number, sinceLastFrame: number): void {
 
   // The car is drawn a little behind the last physics step, so the ghost has to
   // be drawn just as late.
-  const ghost = race ? undefined : lapSession;
+  // In a race, the ghost would only be in the way.
+  const isAlone = !race || (race.rules.isQualifying && !playerFinished());
+  const ghost = isAlone ? lapSession : undefined;
   ghostCar.place(ghost?.ghost((1 - alpha) * FIXED_DT), { x, z });
 
   car.place(x, z, heading, wheelAngle);
@@ -350,10 +358,11 @@ const NOTICEABLE = 0.08; // the share of the air drag that a car ahead takes
 const FAST = 25; // m/s. Slower than this the air hardly matters
 const GO_TIME = 1; // seconds that the lights stay in view after the start
 
-/** The other cars, or none without a race. */
+/** The other cars, or none when the player is alone. */
 function rivalsNow() {
   const race = game.race();
-  if (!race) return [];
+  // In qualifying they drive too, but nobody meets them.
+  if (!race || race.rules.isQualifying) return [];
   return drivers.map((_, i) => {
     const { car: now, input } = race.now.racers[i];
     const status = statusOf(now, input, params, world);
@@ -367,19 +376,30 @@ function soundOf(car: CarState, input: DriverInput, status: CarStatus) {
   return { rpm: status.forces.rpm, throttle, squeal: status.squeal };
 }
 
+const RUN_UP_TEXT =
+  "Qualifying: one lap decides your place on the grid. The clock starts at the line.";
+
+function resultKind(): ResultKind {
+  if (game.race()?.rules.isQualifying) return "qualifying";
+  return championship.isRacing() ? "championship" : "race";
+}
+
 /** The order, the lights, the laps and the results. */
 function showRace(): void {
   const race = game.race();
-  const order = race && (() => standings(race.now));
+  const isQualifying = race?.rules.isQualifying;
+  const order = race && (() => (isQualifying ? qualifyingOrder : standings)(race.now));
   // The menu and the results lie on the same side of the screen.
   const isMenuOpen = menu?.isOpen() || championshipTable.isOpen();
   const isCovered = isMenuOpen || results.isOpen();
-  raceBoard.update(isCovered ? undefined : order);
-  const areLightsUp = race && race.now.clock < GO_TIME;
+  raceBoard.update(isCovered || isQualifying ? undefined : order);
+  const areLightsUp = race && !isQualifying && race.now.clock < GO_TIME;
   startLights.show(areLightsUp ? litRedLights(race.now, race.rules) : undefined);
   if (order && playerFinished() && !isMenuOpen) {
-    results.show(order(), championship.isRacing());
+    results.show(order(), resultKind());
   }
+  const isRunUp = isQualifying && race && race.now.racers[race.player].driven < 0;
+  notice.show(isRunUp && !isCovered ? RUN_UP_TEXT : undefined);
 
   if (lapSession) {
     const of = race?.rules.laps ?? 0;

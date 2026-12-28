@@ -4,13 +4,22 @@ import { placeName } from "./places";
 import { nameTag, type Look } from "./raceBoard";
 import { addButton, createDialog } from "./startMenu";
 
+/**
+ * What comes next depends on it. A race of the championship leads to the points
+ * and cannot be driven again.
+ */
+export type ResultKind = "race" | "championship" | "qualifying";
+
+const NEXT: Record<ResultKind, string> = {
+  race: "Race again",
+  championship: "Championship points",
+  qualifying: "Start race",
+};
+
 export interface Results {
   isOpen: () => boolean;
-  /**
-   * Opens the results, or updates them while the others still drive. A race of the
-   * championship leads to the points and cannot be driven again.
-   */
-  show: (standings: Standing[], isChampionship: boolean) => void;
+  /** Opens the results, or updates them while the others still drive. */
+  show: (standings: Standing[], kind: ResultKind) => void;
   close: () => void;
 }
 
@@ -19,7 +28,7 @@ export function createResults(
   container: HTMLElement,
   looks: Look[],
   player: number,
-  actions: { raceAgain: () => void; showPoints: () => void; openMenu: () => void },
+  actions: { next: (kind: ResultKind) => void; openMenu: () => void },
 ): Results {
   const { dialog, plate } = createDialog(container, "results");
   const title = document.createElement("h1");
@@ -37,21 +46,17 @@ export function createResults(
   const buttons = document.createElement("div");
   buttons.className = "menu-buttons";
   const close = () => dialog.close();
-  const again = addButton("Race again", () => {
+  let shownKind: ResultKind = "race";
+  const next = addButton("", () => {
     close();
-    actions.raceAgain();
+    actions.next(shownKind);
   });
-  again.className = "main";
-  const points = addButton("Championship points", () => {
-    close();
-    actions.showPoints();
-  });
-  points.className = "main";
+  next.className = "main";
   const menu = addButton("Menu", () => {
     close();
     actions.openMenu();
   });
-  buttons.append(again, points, menu);
+  buttons.append(next, menu);
   plate.append(title, list, buttons);
 
   // Esc closes the dialog by itself, and then the menu follows.
@@ -59,14 +64,13 @@ export function createResults(
 
   let shown = "";
 
-  function show(standings: Standing[], isChampionship: boolean): void {
+  function show(standings: Standing[], kind: ResultKind): void {
     const state = standings.map(({ index, finish }) => `${index} ${finish}`).join();
     if (dialog.open && state === shown) return;
     shown = state;
 
     const place = standings.findIndex(({ index }) => index === player);
-    title.textContent =
-      place === 0 ? "You won" : `You finished ${placeName(place)}`;
+    title.textContent = titleFor(place, kind);
     standings.forEach(({ index, finish, gap }, i) => {
       const row = rows[index];
       row.place.textContent = String(i + 1);
@@ -79,11 +83,16 @@ export function createResults(
     });
     list.append(...standings.map(({ index }) => rows[index].row));
     if (dialog.open) return;
-    again.hidden = isChampionship;
-    points.hidden = !isChampionship;
+    shownKind = kind;
+    next.textContent = NEXT[kind];
     dialog.showModal();
-    (isChampionship ? points : again).focus();
+    next.focus();
   }
 
   return { isOpen: () => dialog.open, show, close };
+}
+
+function titleFor(place: number, kind: ResultKind): string {
+  if (kind === "qualifying") return `You start ${placeName(place)}`;
+  return place === 0 ? "You won" : `You finished ${placeName(place)}`;
 }

@@ -15,6 +15,7 @@ export interface MenuActions {
   continue: () => void;
 }
 
+const QUALIFYING = "qualifying";
 const KEY_HELP =
   "Drive with W A S D or the arrow keys. R restarts, and Esc opens this menu.";
 
@@ -33,7 +34,7 @@ export function createStartMenu(
   container: HTMLElement,
   tracks: Record<string, Track>,
   trackId: string, // the one that is open now
-  options: { lapChoices: number[]; laps: number; levels: string[]; level: string },
+  options: RaceChoice & { lapChoices: number[]; levels: string[] },
   hasGamepad: () => boolean,
   actions: MenuActions,
 ): StartMenu {
@@ -57,6 +58,12 @@ export function createStartMenu(
   form.append(
     addChoice("Laps", "laps", laps, String(options.laps)),
     addChoice("Rivals", "level", options.levels, options.level),
+    addChoice(
+      "Grid",
+      "grid",
+      [QUALIFYING, "start last"],
+      options.qualifying ? QUALIFYING : "start last",
+    ),
   );
 
   const buttons = document.createElement("div");
@@ -67,6 +74,7 @@ export function createStartMenu(
     const choice = {
       laps: Number(data.get("laps")),
       level: String(data.get("level")),
+      qualifying: data.get("grid") === QUALIFYING,
     };
     return { id: String(data.get("track")), choice };
   };

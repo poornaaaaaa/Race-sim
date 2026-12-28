@@ -103,7 +103,8 @@ export function createChampionshipTable(
     if (round && choice) {
       const { name } = tracks[round.track].data;
       const laps = choice.laps === 1 ? "1 lap" : `${choice.laps} laps`;
-      next.textContent = `Next: ${name} in the ${round.time}. ${laps}, ${choice.level} rivals.`;
+      const qualifying = choice.qualifying ? ", with qualifying" : "";
+      next.textContent = `Next: ${name} in the ${round.time}. ${laps}, ${choice.level} rivals${qualifying}.`;
     }
     race.textContent = round ? `Start race ${done + 1}` : "New championship";
     again.textContent = START_OVER;

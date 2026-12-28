@@ -1,6 +1,14 @@
+import { FIXED_DT } from "./loop";
 import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
-import { createRace, stepRace, type Race, type RaceRules } from "./sim/race/race";
+import {
+  createRace,
+  driveToEnd,
+  qualifyingOrder,
+  stepRace,
+  type Race,
+  type RaceRules,
+} from "./sim/race/race";
 import { createRules, type DriverData } from "./sim/race/setup";
 import type { SlipstreamParams } from "./sim/race/slipstream";
 import type { Limits } from "./sim/race/speedPlan";
@@ -9,6 +17,7 @@ import { stepWorld, type World } from "./sim/world";
 export interface RaceChoice {
   laps: number;
   level: string;
+  qualifying: boolean; // one fast lap decides the grid. Without it you start last
 }
 
 export interface RaceData {
@@ -28,8 +37,11 @@ export interface RunningRace {
 
 export interface Game {
   driveAlone: () => void;
+  /** Puts the cars on the grid, or starts the qualifying if that comes first. */
   startRace: (choice: RaceChoice) => void;
-  /** Back to the start line, or to the grid of the same race. */
+  /** From the qualifying to its race. The player must have finished the lap. */
+  startQualifiedRace: () => void;
+  /** Back to the start line, or to the start of the same race or qualifying. */
   restart: () => void;
   step: (pedals: DriverInput, dt: number) => void;
   /** Nothing moves in this step. */
@@ -56,6 +68,7 @@ export function createGame(
   let current = start;
   let input = RELEASED;
   let race: RunningRace | undefined;
+  let raceLaps = 0; // how long the race after the qualifying is
 
   function putCar(car: CarState): void {
     // Both, or the car would be drawn sliding there for one step.
@@ -79,21 +92,29 @@ export function createGame(
     putCar(start);
   }
 
-  function startRace({ laps, level }: RaceChoice): void {
+  function startQualifiedRace(): void {
+    if (!race) return;
+    // Rivals who are still on their lap may finish it, but nobody has to wait.
+    const end = driveToEnd(race.now, race.rules, FIXED_DT);
+    const grid = qualifyingOrder(end).map(({ index }) => index);
+    toGrid({ ...race.rules, laps: raceLaps, grid, isQualifying: false });
+  }
+
+  function startRace({ laps, level, qualifying }: RaceChoice): void {
     if (!world) return;
+    raceLaps = laps;
     const limits = data.levels[level];
-    toGrid(
-      createRules(
-        world,
-        rivalParams,
-        data.drivers,
-        limits,
-        params,
-        laps,
-        0,
-        data.slipstream,
-      ),
+    const rules = createRules(
+      world,
+      rivalParams,
+      data.drivers,
+      limits,
+      params,
+      qualifying ? 1 : laps,
+      0,
+      data.slipstream,
     );
+    toGrid({ ...rules, isQualifying: qualifying });
   }
 
   function step(pedals: DriverInput, dt: number): void {
@@ -118,6 +139,7 @@ export function createGame(
   return {
     driveAlone,
     startRace,
+    startQualifiedRace,
     restart: () => (race ? toGrid(race.rules) : driveAlone()),
     step,
     hold,

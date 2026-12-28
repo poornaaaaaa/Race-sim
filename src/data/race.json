@@ -2,6 +2,7 @@
   "lapChoices": [1, 3, 5, 10],
   "laps": 3,
   "level": "medium",
+  "qualifying": true,
   "levels": {
     "easy": { "cornering": 6.6, "braking": 6.5 },
     "medium": { "cornering": 9.6, "braking": 8.8 },

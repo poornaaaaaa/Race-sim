@@ -13,8 +13,8 @@ import type { Track } from "./sim/track/track";
 export interface LapSession {
   /** Call after every physics step. */
   step: (car: CarState, dt: number) => void;
-  /** The car is back at the start line. */
-  restart: () => void;
+  /** The car is back at the start line, or before it with a run-up. */
+  restart: (isRunUp?: boolean) => void;
   laps: () => Laps;
   /** Seconds behind the ghost, negative when ahead. */
   gap: () => number | undefined;
@@ -63,7 +63,7 @@ export function createLapSession(
 
   return {
     step,
-    restart: () => (laps = restartLap(laps)),
+    restart: (isRunUp) => (laps = restartLap(laps, isRunUp)),
     laps: () => laps,
     gap: () => (ghost && isDriving() ? gapTo(ghost.trace, laps) : undefined),
     ghost: (secondsAgo) =>

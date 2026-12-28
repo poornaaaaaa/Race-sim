@@ -72,8 +72,14 @@ export function createChampionship(
 
   const results = () => progress?.results ?? [];
   return {
-    startOver: ({ laps, level }) => save({ laps, level, results: [] }),
-    choice: () => progress && { laps: progress.laps, level: progress.level },
+    startOver: ({ laps, level, qualifying }) =>
+      save({ laps, level, qualifying, results: [] }),
+    choice() {
+      if (!progress) return undefined;
+      const { laps, level, qualifying } = progress;
+      // A championship from before there was a qualifying goes on without it.
+      return { laps, level, qualifying: !!qualifying };
+    },
     racesDone: () => results().length,
     nextRound: () => rounds[results().length],
     table: () => championshipTable(names, results(), points),

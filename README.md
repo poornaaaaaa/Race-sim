@@ -36,7 +36,7 @@ Then open the address it prints, usually http://localhost:5173.
 | S or Down | Brake. Hold it when stopped to drive backwards |
 | A, D or Left, Right | Steer |
 | Esc | Open the menu, or go on driving. The game waits while it is open |
-| R | Back to the start, or to the grid of the same race. The best lap stays |
+| R | Back to the start, or to the start of the same race or qualifying. The best lap stays |
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows. On a track they start hidden |
 | L | Show or hide the light panel: night or day, sun, sky, exposure and glow |
@@ -67,9 +67,15 @@ the steering curve are in `src/data/gamepad.json`.
 ## Racing
 
 The game opens with a menu. Choose a track, the number of laps and how fast the
-rivals are, and press **Start race**. You start last. Five red lights come on one by one, and
+rivals are, and press **Start race**. Five red lights come on one by one, and
 the race starts when they all go out. The wait is different every time. **Drive
 alone** gives you the empty track, with your ghost car.
+
+**Qualifying:** before the race, everybody drives one fast lap, and the times decide
+the grid. You start 250 m before the line, and the clock starts when you cross it.
+The rivals drive their lap at the same time, but you do not see them and they cannot
+get in your way. **R** starts the lap again. Choose **start last** in the menu to
+skip it.
 
 The five rivals have the same car as you, with the same physics: they only use the
 pedals and the steering wheel. They know how fast each corner can be driven, brake
@@ -84,7 +90,7 @@ You hear the rivals from the left or the right, louder when they are near. When 
 slides, you see its smoke and tyre marks.
 
 **Championship:** four races in a row on both circuits, at different times of day.
-The laps and the rivals are the ones chosen in the menu. The first six places give
+The laps, the rivals and the qualifying are the ones chosen in the menu. The first six places give
 12, 9, 7, 5, 3 and 1 points, and after each race you see the table. With equal
 points, the driver with more wins is ahead. It is saved after every race, so you
 can close the page and go on another day. A race that you leave before the finish

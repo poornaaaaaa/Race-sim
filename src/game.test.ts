@@ -23,7 +23,7 @@ describe("createGame", () => {
 
   it("puts the player on the last place of the grid, and waits for the lights", () => {
     const game = newGame();
-    game.startRace({ laps: 3, level: "easy" });
+    game.startRace({ laps: 3, level: "easy", qualifying: false });
     const grid = game.current();
     game.step(GO, DT);
     expect(game.current()).toEqual(grid);
@@ -34,7 +34,7 @@ describe("createGame", () => {
   it("restarts the same race, with another wait for the lights", () => {
     let wait = 0;
     const game = newGame(() => (wait += 0.25));
-    game.startRace({ laps: 5, level: "hard" });
+    game.startRace({ laps: 5, level: "hard", qualifying: false });
     const first = game.race();
     for (let i = 0; i < 1200; i++) game.step(GO, DT);
     game.restart();
@@ -46,7 +46,7 @@ describe("createGame", () => {
 
   it("goes back to the start line after leaving a race", () => {
     const game = newGame();
-    game.startRace({ laps: 1, level: "easy" });
+    game.startRace({ laps: 1, level: "easy", qualifying: false });
     game.driveAlone();
     expect(game.race()).toBeUndefined();
     expect(game.current()).toEqual(start);
@@ -58,5 +58,21 @@ describe("createGame", () => {
     expect(game.previous()).not.toEqual(game.current());
     game.hold();
     expect(game.previous()).toEqual(game.current());
+  });
+
+  it("drives a qualifying lap first, and then the race from that grid", () => {
+    const game = newGame();
+    game.startRace({ laps: 3, level: "medium", qualifying: true });
+    expect(game.race()?.rules).toMatchObject({ laps: 1, isQualifying: true });
+
+    // This player never drove off, and without a time the last place is left.
+    game.startQualifiedRace();
+    const race = game.race();
+    expect(race?.rules).toMatchObject({ laps: 3, isQualifying: false });
+    expect(race?.rules.grid.at(-1)).toBe(race?.player);
+    expect(race?.now.clock).toBeLessThan(0);
+
+    game.restart();
+    expect(game.race()?.rules.grid).toEqual(race?.rules.grid);
   });
 });

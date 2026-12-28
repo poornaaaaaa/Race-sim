@@ -13,7 +13,7 @@ const data = {
   ],
 };
 const names = ["Ann", "Bo"];
-const choice = { laps: 3, level: "easy" };
+const choice = { laps: 3, level: "easy", qualifying: true };
 
 function fakeStorage() {
   const saved = new Map<string, string>();
@@ -37,6 +37,18 @@ describe("the championship", () => {
     expect(after.racesDone()).toBe(1);
     expect(after.nextRound()).toEqual(data.rounds[1]);
     expect(after.table()[0]).toEqual({ name: "Bo", points: [3], total: 3 });
+  });
+
+  it("goes on without qualifying if it was saved before there was one", () => {
+    const storage = fakeStorage();
+    const old = { laps: 3, level: "easy" };
+    createChampionship(storage, data, names).startOver({ ...old, qualifying: true });
+    const saved = JSON.parse(storage().getItem("championship") ?? "");
+    delete saved.progress.qualifying;
+    storage().setItem("championship", JSON.stringify(saved));
+
+    const after = createChampionship(storage, data, names);
+    expect(after.choice()).toEqual({ ...old, qualifying: false });
   });
 
   it("counts a race only once, and only if it belongs to it", () => {
