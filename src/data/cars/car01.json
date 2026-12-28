@@ -15,5 +15,6 @@
   "tyreC": 1.5,
   "minSlipSpeed": 3,
   "frontGrip": 1.6,
-  "rearGrip": 1.9
+  "rearGrip": 1.9,
+  "yawInertia": 900
 }

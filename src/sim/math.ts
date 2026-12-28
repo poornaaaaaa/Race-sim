@@ -6,6 +6,11 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+/** Keeps a value between two limits. */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 /** Moves current towards target by at most maxChange, without passing it. */
 export function moveTowards(
   current: number,

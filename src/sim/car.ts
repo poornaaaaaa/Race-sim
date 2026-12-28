@@ -1,17 +1,32 @@
 import type { DriverInput } from "./driverInput";
+import { carForces } from "./forces";
 import { moveTowards } from "./math";
 import type { TyreParams } from "./tyre";
 
-const GRAVITY = 9.81; // m/s²
-
-/** Everything that changes about the car while driving. */
+/**
+ * Everything the car remembers from one step to the next. Position and velocity
+ * use world directions, because a sliding car does not go where it points.
+ */
 export interface CarState {
   x: number; // metres
   z: number; // metres
   heading: number; // radians: 0 faces +Z, and turning left increases it
-  speed: number; // m/s
+  vx: number; // m/s
+  vz: number; // m/s
+  yawRate: number; // radians per second, positive turns left
   wheelAngle: number; // radians, front wheels: positive points left
 }
+
+/** A car standing still at the start, facing +Z. */
+export const PARKED: CarState = {
+  x: 0,
+  z: 0,
+  heading: 0,
+  vx: 0,
+  vz: 0,
+  yawRate: 0,
+  wheelAngle: 0,
+};
 
 /** Settings that stay the same while driving. Loaded from src/data/cars/. */
 export interface CarParams extends TyreParams {
@@ -27,84 +42,9 @@ export interface CarParams extends TyreParams {
   maxWheelAngle: number; // radians, the steering limit at a standstill
   steerFadeSpeed: number; // m/s, where the steering limit has halved
   steerRate: number; // radians per second, how fast the wheels can turn
-
-  // Only the tyre graph uses the grip and tyre settings until Phase 1 Step 4.
   frontGrip: number; // no unit: sideways force the tyre can give, per N of load
   rearGrip: number;
-}
-
-/** The forces along the car, in newtons. Positive pushes it forwards. */
-export interface ForwardForces {
-  engine: number;
-  drag: number;
-  rolling: number;
-  brakes: number;
-  total: number;
-}
-
-/**
- * Adds up the forces along the car. It is separate from stepCar so that the
- * debug panel can show the same numbers the physics uses.
- */
-export function forwardForces(
-  speed: number,
-  input: DriverInput,
-  params: CarParams,
-  dt: number,
-): ForwardForces {
-  // Power = force * speed, so the same power gives less force the faster we go.
-  // Speed counts as at least 1 m/s, so we never divide by zero.
-  const powerLimit = params.maxEnginePower / Math.max(speed, 1);
-  const engine = input.throttle * Math.min(params.maxEngineForce, powerLimit);
-
-  const drag = 0.5 * params.airDensity * params.dragArea * speed ** 2;
-  const rolling = params.rollingResistance * params.mass * GRAVITY;
-  const brakes = input.brake * params.maxBrakeForce;
-
-  // These three only resist motion, so together they can cancel the engine and
-  // stop the car within this step, but never push it backwards.
-  const forceToStop = engine + (params.mass * speed) / dt;
-  const slowing = Math.min(drag + rolling + brakes, forceToStop);
-
-  return {
-    engine,
-    drag: -drag,
-    rolling: -rolling,
-    brakes: -brakes,
-    total: engine - slowing,
-  };
-}
-
-/**
- * The weight on each axle in newtons when the car is not speeding up or slowing
- * down. The axle nearer to the centre of mass carries more, like two people
- * carrying a plank with a bag on it.
- */
-export function restingLoads(params: CarParams): {
-  front: number;
-  rear: number;
-} {
-  const { frontAxleDistance, rearAxleDistance } = params;
-  const wheelbase = frontAxleDistance + rearAxleDistance;
-  const weight = params.mass * GRAVITY;
-  return {
-    front: (weight * rearAxleDistance) / wheelbase,
-    rear: (weight * frontAxleDistance) / wheelbase,
-  };
-}
-
-/**
- * How fast the car turns, in radians per second, if its tyres never slide. This
- * is the bicycle model: each pair of wheels is treated as one wheel in the
- * middle, and geometry alone decides the turn.
- */
-export function rollingYawRate(
-  speed: number,
-  wheelAngle: number,
-  params: CarParams,
-): number {
-  const wheelbase = params.frontAxleDistance + params.rearAxleDistance;
-  return (speed / wheelbase) * Math.tan(wheelAngle);
+  yawInertia: number; // kg·m², how hard it is to start or stop a turn
 }
 
 /**
@@ -134,28 +74,37 @@ export function stepCar(
   params: CarParams,
   dt: number,
 ): CarState {
-  // 1. Force changes speed: acceleration = force / mass.
-  const force = forwardForces(state.speed, input, params, dt).total;
-  const speed = state.speed + (force / params.mass) * dt;
+  const forces = carForces(state, input, params, dt);
 
-  // 2. The wheels take time to reach the angle the driver asks for.
+  // Turn the acceleration from car directions into world directions.
+  const forward = forces.forward / params.mass;
+  const left = forces.left / params.mass;
+  const sin = Math.sin(state.heading);
+  const cos = Math.cos(state.heading);
+
+  // Force changes velocity, and torque changes yaw rate in the same way: yaw
+  // inertia is to turning what mass is to moving.
+  const vx = state.vx + (forward * sin + left * cos) * dt;
+  const vz = state.vz + (forward * cos - left * sin) * dt;
+  const yawRate = state.yawRate + (forces.torque / params.yawInertia) * dt;
+
+  // The wheels take time to reach the angle the driver asks for.
+  const speed = Math.hypot(state.vx, state.vz);
   const wheelAngle = moveTowards(
     state.wheelAngle,
     targetWheelAngle(speed, input, params),
     params.steerRate * dt,
   );
 
-  // 3. Rolling along on turned wheels changes heading.
-  const heading =
-    state.heading + rollingYawRate(speed, wheelAngle, params) * dt;
-
-  // 4. Speed changes position, in the direction the car now faces.
-  const distance = speed * dt;
+  // Position and heading use the new velocity and yaw rate. This order is
+  // called semi-implicit Euler, and it is more stable than using the old ones.
   return {
-    x: state.x + Math.sin(heading) * distance,
-    z: state.z + Math.cos(heading) * distance,
-    heading,
-    speed,
+    x: state.x + vx * dt,
+    z: state.z + vz * dt,
+    heading: state.heading + yawRate * dt,
+    vx,
+    vz,
+    yawRate,
     wheelAngle,
   };
 }

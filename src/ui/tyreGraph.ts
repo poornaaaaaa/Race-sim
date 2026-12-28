@@ -1,4 +1,5 @@
-import { restingLoads, type CarParams } from "../sim/car";
+import type { CarParams } from "../sim/car";
+import { restingLoads } from "../sim/forces";
 import { sidewaysForce } from "../sim/tyre";
 import { toDegrees } from "./units";
 

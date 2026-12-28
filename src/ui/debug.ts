@@ -1,5 +1,6 @@
-import type { CarParams, CarState, ForwardForces } from "../sim/car";
+import type { CarParams, CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
+import type { CarForces } from "../sim/forces";
 import { createRateMeter } from "./rate";
 import { addTyreGraph } from "./tyreGraph";
 import { toDegrees, toKmh } from "./units";
@@ -15,7 +16,7 @@ export interface DebugPanel {
   update: (
     state: CarState,
     input: DriverInput,
-    forces: ForwardForces,
+    forces: CarForces,
   ) => void;
 }
 
@@ -46,7 +47,7 @@ export function createDebugPanel(
   function update(
     state: CarState,
     input: DriverInput,
-    forces: ForwardForces,
+    forces: CarForces,
   ): void {
     frames.tick();
 
@@ -54,11 +55,13 @@ export function createDebugPanel(
     if (now - lastRefresh < REFRESH_INTERVAL) return;
     lastRefresh = now;
 
+    const speed = Math.hypot(state.vx, state.vz);
+
     // These are the raw physics values, not the blended ones used for drawing.
     text.textContent = [
       `FPS       ${format(frames.measure(now), 0)}`,
       `physics   ${format(steps.measure(now), 0)} steps/s`,
-      `speed     ${format(toKmh(state.speed), 0)} km/h`,
+      `speed     ${format(toKmh(speed), 0)} km/h`,
       `heading   ${format(toDegrees(state.heading), 0)}°`,
       `position  x ${format(state.x, 1)}  z ${format(state.z, 1)} m`,
       `throttle  ${format(input.throttle, 2)}`,
@@ -66,8 +69,8 @@ export function createDebugPanel(
       `steer     ${format(input.steer, 2)}`,
       `wheels    ${format(toDegrees(state.wheelAngle), 1)}°`,
       `engine    ${format(forces.engine, 0)} N`,
-      `air drag  ${format(forces.drag, 0)} N`,
-      `total     ${format(forces.total, 0)} N`,
+      `air drag  ${format(-forces.drag, 0)} N`,
+      `total     ${format(forces.forward, 0)} N forward`,
     ].join("\n");
   }
 
