@@ -80,7 +80,8 @@ export function drive(
 
   const isOffRoad =
     Math.abs(place.offset) > track.data.roadWidth / 2 + track.data.kerbWidth;
-  const steer = steerTo(car, place, lane, speed, params, track);
+  const curve = curveTo(car, place, lane, speed, params, track);
+  const steer = steerAlong(curve, speed, params);
   // Moving over uses up some of the grip that the corner needs.
   const isMovingOver = Math.abs(wanted - lane) > 0.3;
   // At the limit the front tyres slip and the car drifts wide. Then lift off.
@@ -112,7 +113,10 @@ export function drive(
   const pedal = (target - speed) * PEDAL;
   const { curvature } = track.samples[place.sample];
   const spare = spareGrip(speed, car.yawRate, curvature, params);
-  const throttle = clamp(pedal, 0, isOffRoad ? GRASS_THROTTLE : spare);
+  // The front wheels may already ask for more than the car does yet. Power on top
+  // of that would push the rear out as soon as they grip.
+  const spareForPower = Math.min(spare, spareGrip(speed, 0, curve, params));
+  const throttle = clamp(pedal, 0, isOffRoad ? GRASS_THROTTLE : spareForPower);
   return {
     input: { throttle, brake: clamp(-pedal, 0, spare), steer },
     memory: next,
@@ -159,10 +163,10 @@ function cornerSpeed(
 }
 
 /**
- * Steers along a circle that starts here and passes through a point further on.
- * This is called pure pursuit: like a dog that always runs towards the rabbit.
+ * The curvature of a circle that starts here and passes through a point further
+ * on. This is called pure pursuit: like a dog that always runs towards the rabbit.
  */
-function steerTo(
+function curveTo(
   car: CarState,
   place: TrackPlace,
   lane: number,
@@ -177,10 +181,14 @@ function steerTo(
 
   const direction = Math.atan2(target.x - car.x, target.z - car.z);
   const turn = angleBetween(car.heading, direction);
-  const wheelbase = params.frontAxleDistance + params.rearAxleDistance;
   // Turning tighter than the tyres can hold makes the rear slide.
   const tightest = safeGrip(params) / Math.max(speed, 1) ** 2;
-  const curvature = clamp((2 * Math.sin(turn)) / distance, -tightest, tightest);
+  return clamp((2 * Math.sin(turn)) / distance, -tightest, tightest);
+}
+
+/** The steering input that makes the car follow this curvature. */
+function steerAlong(curvature: number, speed: number, params: CarParams): number {
+  const wheelbase = params.frontAxleDistance + params.rearAxleDistance;
   const angle = Math.atan(wheelbase * curvature);
 
   // The input is a share of the largest angle that this speed allows. The wheel
