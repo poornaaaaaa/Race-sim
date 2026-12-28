@@ -2,7 +2,7 @@ import type { RaceChoice } from "./game";
 
 /** What the player chose, before the page opened with another track. */
 export interface Arrival extends RaceChoice {
-  mode: "alone" | "race";
+  mode: "alone" | "race" | "championship";
 }
 
 const KEY = "arrival";

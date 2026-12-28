@@ -1,23 +1,25 @@
 import type { Standing } from "../sim/race/race";
 import { formatGap, formatTime } from "./digits";
+import { placeName } from "./places";
 import { nameTag, type Look } from "./raceBoard";
 import { addButton, createDialog } from "./startMenu";
 
 export interface Results {
   isOpen: () => boolean;
-  /** Opens the results, or updates them while the others still drive. */
-  show: (standings: Standing[]) => void;
+  /**
+   * Opens the results, or updates them while the others still drive. A race of the
+   * championship leads to the points and cannot be driven again.
+   */
+  show: (standings: Standing[], isChampionship: boolean) => void;
   close: () => void;
 }
-
-const PLACES = ["1st", "2nd", "3rd"];
 
 /** Adds the list that appears when the player reaches the finish. */
 export function createResults(
   container: HTMLElement,
   looks: Look[],
   player: number,
-  actions: { raceAgain: () => void; openMenu: () => void },
+  actions: { raceAgain: () => void; showPoints: () => void; openMenu: () => void },
 ): Results {
   const { dialog, plate } = createDialog(container, "results");
   const title = document.createElement("h1");
@@ -40,11 +42,16 @@ export function createResults(
     actions.raceAgain();
   });
   again.className = "main";
+  const points = addButton("Championship points", () => {
+    close();
+    actions.showPoints();
+  });
+  points.className = "main";
   const menu = addButton("Menu", () => {
     close();
     actions.openMenu();
   });
-  buttons.append(again, menu);
+  buttons.append(again, points, menu);
   plate.append(title, list, buttons);
 
   // Esc closes the dialog by itself, and then the menu follows.
@@ -52,14 +59,14 @@ export function createResults(
 
   let shown = "";
 
-  function show(standings: Standing[]): void {
+  function show(standings: Standing[], isChampionship: boolean): void {
     const state = standings.map(({ index, finish }) => `${index} ${finish}`).join();
     if (dialog.open && state === shown) return;
     shown = state;
 
     const place = standings.findIndex(({ index }) => index === player);
     title.textContent =
-      place === 0 ? "You won" : `You finished ${PLACES[place] ?? `${place + 1}th`}`;
+      place === 0 ? "You won" : `You finished ${placeName(place)}`;
     standings.forEach(({ index, finish, gap }, i) => {
       const row = rows[index];
       row.place.textContent = String(i + 1);
@@ -72,8 +79,10 @@ export function createResults(
     });
     list.append(...standings.map(({ index }) => rows[index].row));
     if (dialog.open) return;
+    again.hidden = isChampionship;
+    points.hidden = !isChampionship;
     dialog.showModal();
-    again.focus();
+    (isChampionship ? points : again).focus();
   }
 
   return { isOpen: () => dialog.open, show, close };

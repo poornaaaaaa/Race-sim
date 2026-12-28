@@ -3,15 +3,17 @@ import { createSoundPlayer } from "./audio/player";
 import { goToTrack, takeArrival, type Arrival } from "./arrival";
 import { createBestLap } from "./bestLap";
 import { blend, statusOf, type CarStatus } from "./carStatus";
+import { createChampionship } from "./championship";
 import cameraData from "./data/camera.json";
 import carParams from "./data/cars/car01.json";
+import championshipData from "./data/championship.json";
 import graphicsData from "./data/graphics.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
 import raceData from "./data/race.json";
 import soundData from "./data/sound.json";
 import worldData from "./data/world.json";
-import { createGame, startOf } from "./game";
+import { createGame, startOf, type RaceChoice } from "./game";
 import { createKeyboard } from "./input/keyboard";
 import { createReverseAssist } from "./input/reverse";
 import { createLapSession } from "./lapSession";
@@ -27,12 +29,18 @@ import { addTrackside, type Trackside } from "./render/trackside";
 import { addTyreEffects } from "./render/tyreEffects";
 import type { CarParams, CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
-import { litRedLights, standings, withShelter } from "./sim/race/race";
+import {
+  driveToEnd,
+  litRedLights,
+  standings,
+  withShelter,
+} from "./sim/race/race";
 import { locate } from "./sim/track/locate";
 import { buildTrack } from "./sim/track/track";
 import type { World } from "./sim/world";
 import { chooseTrack, TRACKS } from "./tracks";
 import { createCameraPanel } from "./ui/cameraPanel";
+import { createChampionshipTable } from "./ui/championshipTable";
 import { createDebugPanel } from "./ui/debug";
 import { createGraphicsPanel } from "./ui/graphicsPanel";
 import { createHud } from "./ui/hud";
@@ -63,8 +71,14 @@ const game = createGame(startOf(world), params, world, raceData, Math.random);
 const drivers = [...raceData.drivers].sort((a, b) => b.skill - a.skill);
 const everyone = [...drivers, raceData.player];
 const playerIndex = drivers.length;
+const championship = createChampionship(
+  () => localStorage,
+  championshipData,
+  everyone.map(({ name }) => name),
+);
 // What the player chose before this track opened.
 const arrival = takeArrival(() => sessionStorage);
+const isRound = arrival?.mode === "championship";
 
 const bestLap = createBestLap(() => localStorage, track.data.name, [
   carParams,
@@ -83,6 +97,9 @@ const rivals = addRivals(view.scene, params, drivers);
 const ghostCar = addGhostCar(view.scene, params);
 const tyreEffects = addTyreEffects(view.scene, params);
 
+// What a new championship begins with, until the menu says something else.
+let menuChoice: RaceChoice = arrival ?? raceData;
+
 let trackside: Trackside | undefined;
 if (isPractice) {
   addCones(view.scene, practiceArea);
@@ -91,8 +108,9 @@ if (isPractice) {
   trackside = addTrackside(view.scene, track, look);
 }
 
+const time = (isRound && championship.nextRound()?.time) || look.time;
 const light = structuredClone(lightData);
-light.chosen = look.time ?? light.chosen;
+light.chosen = time ?? light.chosen;
 createLightPanel(document.body, light, (daylight) => {
   view.setDaylight(daylight);
   trackside?.setNight(daylight.isNight);
@@ -120,13 +138,37 @@ const menu =
     {
       startRace: (id, choice) => open(id, { mode: "race", ...choice }),
       driveAlone: (id, choice) => open(id, { mode: "alone", ...choice }),
+      openChampionship,
       continue: () => sound.setPaused(false),
     },
   );
 const results = createResults(document.body, everyone, playerIndex, {
   raceAgain: () => begin(game.restart),
+  showPoints: () => {
+    scoreRace();
+    championshipTable.open();
+  },
   openMenu: () => openMenu(false),
 });
+const championshipTable = createChampionshipTable(
+  document.body,
+  championship,
+  championshipData.rounds,
+  tracks,
+  everyone,
+  raceData.player.name,
+  {
+    startRace: () => {
+      const round = championship.nextRound();
+      const choice = championship.choice();
+      if (round && choice) goToTrack(round.track, { mode: "championship", ...choice });
+    },
+    startOver: () => championship.startOver(menuChoice),
+    openMenu: () => openMenu(false),
+  },
+);
+// Closing the page after the finish must not lose the points.
+window.addEventListener("pagehide", scoreRace);
 const readInput = createKeyboard({
   KeyR: () => begin(game.restart),
   Escape: () => openMenu(true),
@@ -152,11 +194,29 @@ function open(id: string, choice: Arrival): void {
 }
 
 function start({ mode, laps, level }: Arrival): void {
+  championship.leaveRace();
+  if (mode === "championship") championship.enterRace();
   begin(mode === "alone" ? game.driveAlone : () => game.startRace({ laps, level }));
+}
+
+/** Shows the table. The first time, it begins with what the menu says. */
+function openChampionship(choice: RaceChoice): void {
+  menuChoice = choice;
+  if (championship.racesDone() === 0) championship.startOver(choice);
+  championshipTable.open();
+}
+
+/** Gives the points, without waiting for the others to reach the finish. */
+function scoreRace(): void {
+  const race = game.race();
+  if (!race || !championship.isRacing() || !playerFinished()) return;
+  const end = driveToEnd(race.now, race.rules, FIXED_DT);
+  championship.record(standings(end).map(({ index }) => everyone[index].name));
 }
 
 function openMenu(canContinue: boolean): void {
   if (!menu) return;
+  scoreRace();
   menu.open(canContinue);
   sound.setPaused(true);
 }
@@ -177,7 +237,7 @@ function playerFinished(): boolean {
 }
 
 function step(dt: number): void {
-  if (menu?.isOpen()) {
+  if (menu?.isOpen() || championshipTable.isOpen()) {
     game.hold();
     return;
   }
@@ -189,7 +249,7 @@ function step(dt: number): void {
 }
 
 function render(alpha: number, sinceLastFrame: number): void {
-  const frameTime = menu?.isOpen() ? 0 : sinceLastFrame;
+  const frameTime = menu?.isOpen() || championshipTable.isOpen() ? 0 : sinceLastFrame;
   const current = game.current();
   const input = game.input();
   const { x, z, heading, wheelAngle, acceleration } = blend(
@@ -289,11 +349,14 @@ function showRace(): void {
   const race = game.race();
   const order = race && (() => standings(race.now));
   // The menu and the results lie on the same side of the screen.
-  const isCovered = menu?.isOpen() || results.isOpen();
+  const isMenuOpen = menu?.isOpen() || championshipTable.isOpen();
+  const isCovered = isMenuOpen || results.isOpen();
   raceBoard.update(isCovered ? undefined : order);
   const areLightsUp = race && race.now.clock < GO_TIME;
   startLights.show(areLightsUp ? litRedLights(race.now, race.rules) : undefined);
-  if (order && playerFinished() && !menu?.isOpen()) results.show(order());
+  if (order && playerFinished() && !isMenuOpen) {
+    results.show(order(), championship.isRacing());
+  }
 
   if (lapSession) {
     const of = race?.rules.laps ?? 0;
