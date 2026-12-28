@@ -1,7 +1,7 @@
 import carParams from "./data/cars/car01.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
-import { addBox } from "./render/box";
+import { addCar } from "./render/carModel";
 import { createView } from "./render/scene";
 import { forwardForces, stepCar, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
@@ -16,12 +16,12 @@ let current = START;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 const view = createView(document.body);
-const box = addBox(view.scene);
+const car = addCar(view.scene, carParams);
 const readInput = createKeyboard(reset);
 const debug = createDebugPanel(document.body);
 
 function reset(): void {
-  // Both, or the box would be drawn sliding back to the start for one step.
+  // Both, or the car would be drawn sliding back to the start for one step.
   previous = START;
   current = START;
 }
@@ -37,13 +37,12 @@ function render(alpha: number): void {
   const x = lerp(previous.x, current.x, alpha);
   const z = lerp(previous.z, current.z, alpha);
   const heading = lerp(previous.heading, current.heading, alpha);
+  const wheelAngle = lerp(previous.wheelAngle, current.wheelAngle, alpha);
 
-  box.position.x = x;
-  box.position.z = z;
-  box.rotation.y = heading;
+  car.place(x, z, heading, wheelAngle);
 
-  // The camera uses the same blended values as the box. Following the raw
-  // physics state instead would make the box shake on screen.
+  // The camera uses the same blended values as the car. Following the raw
+  // physics state instead would make the car shake on screen.
   view.follow(x, z, heading);
   view.render();
   debug.update(
