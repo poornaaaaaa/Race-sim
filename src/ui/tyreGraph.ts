@@ -1,5 +1,5 @@
 import type { CarParams } from "../sim/car";
-import { restingLoads } from "../sim/forces";
+import { axleLoads } from "../sim/forces";
 import { sidewaysForce } from "../sim/tyre";
 import { FRONT_COLOUR, REAR_COLOUR } from "./colours";
 import { toDegrees } from "./units";
@@ -17,7 +17,8 @@ const FAINT_TEXT = "#b4b4b4";
 const GRID = "rgb(255 255 255 / 14%)";
 
 /**
- * Plots sideways force against slip angle for both axles. It calls the same
+ * Plots sideways force against slip angle for both axles, with the weight
+ * they carry at a steady speed. It calls the same
  * sidewaysForce as the sim, so changing a setting changes the curve. The curve
  * only depends on the settings, so it is drawn once.
  */
@@ -35,7 +36,7 @@ export function addTyreGraph(container: HTMLElement, params: CarParams): void {
   context.scale(scale, scale);
   context.font = "11px ui-monospace, Menlo, Consolas, monospace";
 
-  const loads = restingLoads(params);
+  const loads = axleLoads(0, params);
   const curves = [
     sampleCurve("front", FRONT_COLOUR, params.frontGrip, loads.front, params),
     sampleCurve("rear", REAR_COLOUR, params.rearGrip, loads.rear, params),

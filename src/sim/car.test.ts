@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PARKED, stepCar, type CarParams, type CarState } from "./car";
 import type { DriverInput } from "./driverInput";
-import { carForces, GRAVITY, restingLoads } from "./forces";
+import { axleLoads, carForces, GRAVITY } from "./forces";
 
 const DT = 1 / 120;
 
@@ -26,6 +26,11 @@ const params: CarParams = {
   frontGrip: 1.6,
   rearGrip: 1.9,
   yawInertia: 900,
+  centreOfMassHeight: 0.25,
+  weightTransferTime: 0.1,
+  frontBrakeShare: 0.58,
+  frontPedalGrip: 0.85,
+  rearPedalGrip: 0.6,
 };
 
 const nothing: DriverInput = { throttle: 0, brake: 0, steer: 0 };
@@ -61,9 +66,11 @@ describe("driving straight", () => {
   const fullThrottle: DriverInput = { ...nothing, throttle: 1 };
   const fullBrake: DriverInput = { ...nothing, brake: 1 };
 
-  it("reaches about 9.8 m/s after 1 s and 19.5 m/s after 2 s", () => {
-    expect(driveToEnd(PARKED, fullThrottle, 1).vz).toBeCloseTo(9.8, 1);
-    expect(driveToEnd(PARKED, fullThrottle, 2).vz).toBeCloseTo(19.5, 1);
+  it("goes from 0 to 100 km/h in about 4.5 s", () => {
+    const states = drive(PARKED, fullThrottle, 10);
+    const steps = states.findIndex((state) => state.vz >= 100 / 3.6);
+    expect(steps * DT).toBeGreaterThan(4.4);
+    expect(steps * DT).toBeLessThan(4.6);
   });
 
   it("settles near 76 m/s, where the forces cancel out", () => {
@@ -73,11 +80,11 @@ describe("driving straight", () => {
     expect(carForces(end, fullThrottle, params, DT).forward).toBeCloseTo(0, 3);
   });
 
-  it("stops from 200 km/h in about 71 m", () => {
+  it("stops from 200 km/h in about 110 m", () => {
     const end = driveToEnd(rollingAt(200 / 3.6), fullBrake, 6);
     expect(end.vz).toBeCloseTo(0, 9);
-    expect(end.z).toBeGreaterThan(70);
-    expect(end.z).toBeLessThan(72);
+    expect(end.z).toBeGreaterThan(108);
+    expect(end.z).toBeLessThan(112);
   });
 
   it("brakes to a stop without being pushed the other way", () => {
@@ -96,10 +103,11 @@ describe("driving straight", () => {
   });
 
   it("accelerates less when the car is heavier", () => {
-    // From rest: (7000 N - rolling resistance) / 1400 kg = 4.853 m/s².
+    // 30% throttle, so that the engine is the limit and not the grip:
+    // (2100 N - rolling resistance) / 1400 kg = 1.353 m/s².
     const heavy = { ...params, mass: 1400 };
-    const next = stepCar(PARKED, fullThrottle, heavy, DT);
-    expect(next.vz / DT).toBeCloseTo(4.853, 3);
+    const next = stepCar(PARKED, { ...nothing, throttle: 0.3 }, heavy, DT);
+    expect(next.vz / DT).toBeCloseTo(1.353, 3);
   });
 
   it("slows through drag and rolling resistance when coasting", () => {
@@ -224,12 +232,96 @@ describe("cornering", () => {
   });
 });
 
-describe("resting loads", () => {
+describe("weight transfer", () => {
   it("puts more weight on the axle nearer to the centre of mass", () => {
-    const { front, rear } = restingLoads(params);
+    const { front, rear } = axleLoads(0, params);
     expect(front).toBeCloseTo(3204.6, 1);
     expect(rear).toBeCloseTo(3662.4, 1);
-    expect(front + rear).toBeCloseTo(700 * GRAVITY, 6);
+  });
+
+  it("moves 572 N to the front axle at 1 g of braking", () => {
+    const resting = axleLoads(0, params);
+    const braking = axleLoads(-GRAVITY, params);
+    expect(braking.front - resting.front).toBeCloseTo(572.25, 2);
+    expect(resting.rear - braking.rear).toBeCloseTo(572.25, 2);
+  });
+
+  it("always adds up to the weight of the car, and never goes below zero", () => {
+    for (const acceleration of [-500, -20, -9.81, 0, 6, 20, 500]) {
+      const { front, rear } = axleLoads(acceleration, params);
+      expect(front + rear).toBeCloseTo(6867, 6);
+      expect(front).toBeGreaterThanOrEqual(0);
+      expect(rear).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("takes time to follow the real acceleration", () => {
+    const input: DriverInput = { ...nothing, throttle: 0.3 };
+    const real = carForces(PARKED, input, params, DT).forward / params.mass;
+    // After one smoothing time, about 63% of the gap is closed.
+    const share = driveToEnd(PARKED, input, 0.1).acceleration / real;
+    expect(share).toBeGreaterThan(0.6);
+    expect(share).toBeLessThan(0.7);
+  });
+
+  it("survives an axle losing all its weight", () => {
+    const start = { ...rollingAt(30), acceleration: 500 };
+    const input: DriverInput = { throttle: 0, brake: 1, steer: 1 };
+    const forces = carForces(start, input, params, DT);
+    expect(forces.front.load).toBe(0);
+    expect(Number.isFinite(forces.forward + forces.left)).toBe(true);
+  });
+});
+
+describe("shared grip", () => {
+  const turn: DriverInput = { ...nothing, steer: 1 };
+
+  it("leaves less grip for cornering the more the pedals use", () => {
+    const state = { ...rollingAt(30), wheelAngle: -0.05 };
+    const free = carForces(state, nothing, params, DT);
+    const braking = carForces(state, { ...nothing, brake: 1 }, params, DT);
+    // The front pedals may use 85%, which leaves sqrt(1 - 0.85²) = 0.527.
+    expect(braking.front.sideways / free.front.sideways).toBeCloseTo(0.527, 3);
+  });
+
+  it("splits the brakes 58% front and 42% rear", () => {
+    const state = { ...rollingAt(30), vx: 1 };
+    const free = carForces(state, nothing, params, DT);
+    const braking = carForces(state, { ...nothing, brake: 0.2 }, params, DT);
+    // 2800 N of braking: 1624 N of 5127 N at the front, 1176 N of 6959 N behind.
+    expect(braking.front.sideways / free.front.sideways).toBeCloseTo(0.9485, 3);
+    expect(braking.rear.sideways / free.rear.sideways).toBeCloseTo(0.9856, 3);
+  });
+
+  it.each([0.6, 1])(
+    "copes with both pedals while rolling backwards, with a limit of %d",
+    (rearPedalGrip) => {
+      const car = { ...params, rearPedalGrip };
+      const both: DriverInput = { throttle: 1, brake: 1, steer: 1 };
+      const state = { ...rollingAt(-20), vx: 1 };
+      const free = carForces(state, nothing, car, DT).rear.sideways;
+      const share = carForces(state, both, car, DT).rear.sideways / free;
+      expect(share).toBeCloseTo(Math.sqrt(1 - rearPedalGrip ** 2), 6);
+      for (const { x, z, heading } of drive(state, both, 5, car)) {
+        expect(Number.isFinite(x + z + heading)).toBe(true);
+      }
+    },
+  );
+
+  it("turns much less when braking hard than when only steering", () => {
+    const free = driveToEnd(rollingAt(40), turn, 1);
+    const braking = driveToEnd(rollingAt(40), { ...turn, brake: 1 }, 1);
+    expect(Math.abs(braking.heading)).toBeLessThan(Math.abs(free.heading) * 0.75);
+  });
+
+  it("only spins under full throttle when the rear pedal limit is raised", () => {
+    const input: DriverInput = { ...turn, throttle: 1 };
+    const spins = (car: CarParams) =>
+      drive(rollingAt(20), input, 5, car).some(
+        (state) => forwardSpeed(state) < 0,
+      );
+    expect(spins(params)).toBe(false);
+    expect(spins({ ...params, rearPedalGrip: 0.85 })).toBe(true);
   });
 });
 

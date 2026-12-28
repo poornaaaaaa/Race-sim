@@ -15,6 +15,7 @@ export interface CarState {
   vz: number; // m/s
   yawRate: number; // radians per second, positive turns left
   wheelAngle: number; // radians, front wheels: positive points left
+  acceleration: number; // m/s², forwards and smoothed, for weight transfer
 }
 
 /** A car standing still at the start, facing +Z. */
@@ -26,6 +27,7 @@ export const PARKED: CarState = {
   vz: 0,
   yawRate: 0,
   wheelAngle: 0,
+  acceleration: 0,
 };
 
 /** Settings that stay the same while driving. Loaded from src/data/cars/. */
@@ -45,6 +47,11 @@ export interface CarParams extends TyreParams {
   frontGrip: number; // no unit: sideways force the tyre can give, per N of load
   rearGrip: number;
   yawInertia: number; // kg·m², how hard it is to start or stop a turn
+  centreOfMassHeight: number; // m, above the ground
+  weightTransferTime: number; // seconds, how long the weight takes to shift
+  frontBrakeShare: number; // 0 to 1, the rest of the braking is at the rear
+  frontPedalGrip: number; // 0 to 1, the most grip the pedals may use
+  rearPedalGrip: number;
 }
 
 /**
@@ -88,6 +95,12 @@ export function stepCar(
   const vz = state.vz + (forward * cos - left * sin) * dt;
   const yawRate = state.yawRate + (forces.torque / params.yawInertia) * dt;
 
+  // The weight takes time to shift. Smoothing also breaks a circle: the load
+  // depends on the acceleration, which depends on the load.
+  const gap = forward - state.acceleration;
+  const acceleration =
+    state.acceleration + (gap * dt) / params.weightTransferTime;
+
   // The wheels take time to reach the angle the driver asks for.
   const speed = Math.hypot(state.vx, state.vz);
   const wheelAngle = moveTowards(
@@ -106,5 +119,6 @@ export function stepCar(
     vz,
     yawRate,
     wheelAngle,
+    acceleration,
   };
 }

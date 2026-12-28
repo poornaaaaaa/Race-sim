@@ -7,6 +7,7 @@ export const GRAVITY = 9.81; // m/s²
 
 /** What the tyres of one axle are doing. */
 export interface AxleState {
+  load: number; // N, the weight pressing it onto the ground
   slip: number; // radians
   sideways: number; // N, across the wheel, positive to its left
 }
@@ -53,41 +54,72 @@ export function carForces(
   const alongWheel = forwardSpeed * cos + frontLeftSpeed * sin;
   const acrossWheel = frontLeftSpeed * cos - forwardSpeed * sin;
 
-  // 4. The tyre model turns those speeds into sideways forces.
-  const loads = restingLoads(params);
-  const frontSlip = slipAngle(alongWheel, acrossWheel, params);
-  const rearSlip = slipAngle(forwardSpeed, rearLeftSpeed, params);
-  const front: AxleState = {
-    slip: frontSlip,
-    sideways: sidewaysForce(frontSlip, params.frontGrip, loads.front, params),
-  };
-  const rear: AxleState = {
-    slip: rearSlip,
-    sideways: sidewaysForce(rearSlip, params.rearGrip, loads.rear, params),
-  };
+  // 4. The load on each axle sets how much grip its tyres have in total.
+  const loads = axleLoads(state.acceleration, params);
+  const frontBudget = params.frontGrip * loads.front;
+  const rearBudget = params.rearGrip * loads.rear;
 
-  // 5. Turn the front force back into car directions. With the wheels turned,
-  // part of it points backwards, which is why cornering costs speed.
-  const frontForwardForce = -front.sideways * sin;
-  const frontLeftForce = front.sideways * cos;
+  // 5. The pedals take their part first, up to a limit. That limit works like
+  // simple traction control and ABS, because a key is always fully pressed.
+  const frontLimit = params.frontPedalGrip * frontBudget;
+  const rearLimit = params.rearPedalGrip * rearBudget;
 
   // Power = force * speed, so the same power gives less force the faster we go.
   // Speed counts as at least 1 m/s, so we never divide by zero.
   const powerLimit = params.maxEnginePower / Math.max(forwardSpeed, 1);
-  const engine = input.throttle * Math.min(params.maxEngineForce, powerLimit);
+  const wantedEngine =
+    input.throttle * Math.min(params.maxEngineForce, powerLimit);
+  const engine = Math.min(wantedEngine, rearLimit); // rear-wheel drive
+
+  const wantedBrakes = input.brake * params.maxBrakeForce;
+  const frontBrakes = Math.min(
+    wantedBrakes * params.frontBrakeShare,
+    frontLimit,
+  );
+  // Rolling backwards, the brakes push the same way as the engine, so there the
+  // two have to share the limit.
+  const rearBrakes = Math.min(
+    wantedBrakes * (1 - params.frontBrakeShare),
+    forwardSpeed < 0 ? rearLimit - engine : rearLimit,
+  );
+  const rearPedals =
+    forwardSpeed < 0 ? engine + rearBrakes : engine - rearBrakes;
+
+  // 6. Cornering gets the grip that is left (the friction circle).
+  const frontSlip = slipAngle(alongWheel, acrossWheel, params);
+  const rearSlip = slipAngle(forwardSpeed, rearLeftSpeed, params);
+  const front: AxleState = {
+    load: loads.front,
+    slip: frontSlip,
+    sideways:
+      sidewaysForce(frontSlip, params.frontGrip, loads.front, params) *
+      corneringShare(frontBrakes, frontBudget),
+  };
+  const rear: AxleState = {
+    load: loads.rear,
+    slip: rearSlip,
+    sideways:
+      sidewaysForce(rearSlip, params.rearGrip, loads.rear, params) *
+      corneringShare(rearPedals, rearBudget),
+  };
+
+  // 7. Turn the front force back into car directions. With the wheels turned,
+  // part of it points backwards, which is why cornering costs speed.
+  const frontForwardForce = -front.sideways * sin;
+  const frontLeftForce = front.sideways * cos;
   const push = engine + frontForwardForce;
 
   const drag = 0.5 * params.airDensity * params.dragArea * forwardSpeed ** 2;
   const rolling = params.rollingResistance * params.mass * GRAVITY;
-  const brakes = input.brake * params.maxBrakeForce;
 
-  // These three only resist motion, forwards or backwards. Together they can
-  // stop the car within this step, but never push it the other way.
-  const resistance = drag + rolling + brakes;
+  // These only resist motion, forwards or backwards. Together they can stop the
+  // car within this step, but never push it the other way. To keep that simple,
+  // the brakes act along the car, even at the turned front wheels.
+  const resistance = drag + rolling + frontBrakes + rearBrakes;
   const forceToStop = push + (params.mass * forwardSpeed) / dt;
   const forward = push - clamp(forceToStop, -resistance, resistance);
 
-  // 6. The front force turns the nose left, the rear force turns it right.
+  // 8. The front force turns the nose left, the rear force turns it right.
   const torque =
     frontAxleDistance * frontLeftForce - rearAxleDistance * rear.sideways;
 
@@ -105,19 +137,35 @@ export function carForces(
 }
 
 /**
- * The weight on each axle in newtons when the car is not speeding up or slowing
- * down. The axle nearer to the centre of mass carries more, like two people
- * carrying a plank with a bag on it.
+ * The weight on each axle in newtons. Standing still, the axle nearer to the
+ * centre of mass carries more. Speeding up moves weight to the rear and braking
+ * moves it to the front, because the force acts at the ground and the mass sits
+ * above it.
  */
-export function restingLoads(params: CarParams): {
-  front: number;
-  rear: number;
-} {
+export function axleLoads(
+  acceleration: number, // m/s², negative when braking
+  params: CarParams,
+): { front: number; rear: number } {
   const { frontAxleDistance, rearAxleDistance } = params;
   const wheelbase = frontAxleDistance + rearAxleDistance;
   const weight = params.mass * GRAVITY;
-  return {
-    front: (weight * rearAxleDistance) / wheelbase,
-    rear: (weight * frontAxleDistance) / wheelbase,
-  };
+  const restingFront = (weight * rearAxleDistance) / wheelbase;
+  const restingRear = (weight * frontAxleDistance) / wheelbase;
+
+  const transfer =
+    (params.mass * acceleration * params.centreOfMassHeight) / wheelbase;
+  // An axle can lose all its weight, but it cannot pull on the ground.
+  const moved = clamp(transfer, -restingRear, restingFront);
+  return { front: restingFront - moved, rear: restingRear + moved };
+}
+
+/**
+ * The share of its sideways force a tyre keeps while the pedals use some of its
+ * grip. Both forces together must stay inside a circle, so this is Pythagoras.
+ */
+function corneringShare(pedalForce: number, budget: number): number {
+  if (budget === 0) return 0; // no load means no grip to share
+  // Never below 0: a tyre whose pedals use all its grip has none left to corner.
+  // Without this, rounding could ask for the square root of a negative number.
+  return Math.sqrt(Math.max(0, 1 - (pedalForce / budget) ** 2));
 }
