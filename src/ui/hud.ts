@@ -1,3 +1,4 @@
+import { REVERSE } from "../sim/engine";
 import { addNumber } from "./digits";
 import "./hud.css";
 import { litLights } from "./shiftLights";
@@ -51,7 +52,7 @@ export function createHud(container: HTMLElement, shiftRpm: number): Hud {
     }
     hud.classList.toggle("shift", lit === LIGHTS);
 
-    showGear(values.gear);
+    showGear(values.gear === REVERSE ? "R" : values.gear);
     brake.style.transform = `scaleY(${values.brake})`;
     throttle.style.transform = `scaleY(${values.throttle})`;
 

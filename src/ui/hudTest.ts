@@ -15,7 +15,7 @@ const values: HudValues = {
 
 const RANGES: [keyof HudValues, string, number, number, number][] = [
   ["speedKmh", "speed (km/h)", 0, 300, 1],
-  ["gear", "gear", 1, 9, 1],
+  ["gear", "gear (-1 is R)", -1, 6, 1],
   ["rpm", "rpm", 2000, 10_500, 50],
   ["throttle", "throttle", 0, 1, 0.01],
   ["brake", "brake", 0, 1, 0.01],

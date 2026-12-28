@@ -33,7 +33,7 @@ Then open the address it prints, usually http://localhost:5173.
 | Key | Action |
 |---|---|
 | W or Up | Accelerate |
-| S or Down | Brake |
+| S or Down | Brake. Hold it when stopped to drive backwards |
 | A, D or Left, Right | Steer |
 | R | Back to the start |
 | C | Switch between the chase and top-down cameras |

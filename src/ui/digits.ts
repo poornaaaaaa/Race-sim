@@ -13,6 +13,8 @@ const SHAPES = [
   "M2.5 7.5L0.5 5.5V2L2.5 0H7.5L9.5 2V5.5L7.5 7.5H2.5L0 10V13.5L2.5 16H7.5L10 13.5V10L7.5 7.5",
   "M2 16L10 8V2.5L7.5 0H2.5L0 2.5V6.5L2.5 9H9",
 ];
+// R, for reverse gear.
+const LETTER_R = "M0 16V0H7.5L10 2.5V6L7.5 8.5H0M5.5 8.5L10 16";
 const SVG = "http://www.w3.org/2000/svg";
 const MARGIN = 1.5; // room for the thickness of the strips
 
@@ -33,12 +35,15 @@ export function splitDigits(
   }));
 }
 
-/** Adds a number of a fixed width. Returns a function that changes it. */
+/**
+ * Adds a number of a fixed width. Returns a function that changes it. It can also
+ * show the letter R.
+ */
 export function addNumber(
   container: HTMLElement,
   className: string,
   count: number,
-): (value: number) => void {
+): (value: number | "R") => void {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("class", className);
   const advance = 10 + 2 * MARGIN + 1; // from one digit to the next
@@ -53,14 +58,17 @@ export function addNumber(
     return path;
   });
 
-  let shown: number | undefined;
+  let shown: number | "R" | undefined;
   return (value) => {
     // Most frames change nothing, and changing the page is slow.
-    const rounded = Math.round(value);
+    const rounded = value === "R" ? value : Math.round(value);
     if (rounded === shown) return;
     shown = rounded;
-    splitDigits(value, count).forEach(({ digit, isLit }, i) => {
-      paths[i].setAttribute("d", SHAPES[digit]);
+
+    const digits = splitDigits(value === "R" ? 0 : value, count);
+    digits.forEach(({ digit, isLit }, i) => {
+      const shape = value === "R" && isLit ? LETTER_R : SHAPES[digit];
+      paths[i].setAttribute("d", shape);
       paths[i].setAttribute("class", isLit ? "lit" : "");
     });
   };

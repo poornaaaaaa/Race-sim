@@ -7,6 +7,7 @@ import practiceArea from "./data/practice.json";
 import soundData from "./data/sound.json";
 import worldData from "./data/world.json";
 import { createKeyboard } from "./input/keyboard";
+import { createReverseAssist } from "./input/reverse";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
@@ -72,6 +73,7 @@ const readInput = createKeyboard({
   KeyM: sound.toggleMute,
   KeyH: hud.toggle,
 });
+const assistReverse = createReverseAssist();
 const debug = createDebugPanel(document.body, params);
 
 function reset(): void {
@@ -83,7 +85,7 @@ function reset(): void {
 
 function step(dt: number): void {
   previous = current;
-  input = readInput();
+  input = assistReverse(readInput(), current, dt);
   current = world
     ? stepWorld(current, input, params, world, dt)
     : stepCar(current, input, params, dt);
