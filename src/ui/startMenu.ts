@@ -1,6 +1,6 @@
 import type { RaceChoice } from "../game";
 import type { Track } from "../sim/track/track";
-import { fitMap } from "./miniMap";
+import { drawCircuit } from "./circuit";
 import "./menu.css";
 
 export interface StartMenu {
@@ -9,29 +9,36 @@ export interface StartMenu {
 }
 
 export interface MenuActions {
-  startRace: (choice: RaceChoice) => void;
-  driveAlone: () => void;
+  startRace: (trackId: string, choice: RaceChoice) => void;
+  driveAlone: (trackId: string, choice: RaceChoice) => void;
+  openChampionship: (choice: RaceChoice) => void;
   continue: () => void;
 }
 
 /** Adds the menu. The game waits while it is open. */
 export function createStartMenu(
   container: HTMLElement,
-  track: Track,
+  tracks: Record<string, Track>,
+  trackId: string, // the one that is open now
   options: { lapChoices: number[]; laps: number; levels: string[]; level: string },
   actions: MenuActions,
 ): StartMenu {
   // A dialog keeps the Tab key inside it and gives the focus back afterwards.
   const { dialog, plate } = createDialog(container, "start-menu");
 
-  plate.appendChild(drawCircuit(track));
   const title = document.createElement("h1");
-  title.textContent = track.data.name;
   const length = document.createElement("p");
-  length.textContent = `${(track.length / 1000).toFixed(1)} km`;
+  function describe(track: Track): void {
+    title.textContent = track.data.name;
+    length.textContent = `${(track.length / 1000).toFixed(1)} km`;
+  }
+  describe(tracks[trackId]);
 
   const form = document.createElement("form");
   form.method = "dialog"; // sending it only closes the dialog
+  // It stands above the name, but it still belongs to the form.
+  form.id = "race-choice";
+  const circuits = addTrackChoice(tracks, trackId, form.id, (id) => describe(tracks[id]));
   const laps = options.lapChoices.map(String);
   form.append(
     addChoice("Laps", "laps", laps, String(options.laps)),
@@ -41,23 +48,34 @@ export function createStartMenu(
   const buttons = document.createElement("div");
   buttons.className = "menu-buttons";
   const goOn = addButton("Continue", actions.continue);
+  const chosen = () => {
+    const data = new FormData(form);
+    const choice = {
+      laps: Number(data.get("laps")),
+      level: String(data.get("level")),
+    };
+    return { id: String(data.get("track")), choice };
+  };
   const race = addButton("Start race", () => {
-    const chosen = new FormData(form);
-    actions.startRace({
-      laps: Number(chosen.get("laps")),
-      level: String(chosen.get("level")),
-    });
+    const { id, choice } = chosen();
+    actions.startRace(id, choice);
   });
   race.className = "main";
-  const alone = addButton("Drive alone", actions.driveAlone);
-  buttons.append(goOn, race, alone);
+  const alone = addButton("Drive alone", () => {
+    const { id, choice } = chosen();
+    actions.driveAlone(id, choice);
+  });
+  const championship = addButton("Championship", () => {
+    actions.openChampionship(chosen().choice);
+  });
+  buttons.append(goOn, race, alone, championship);
   form.appendChild(buttons);
 
   const help = document.createElement("p");
   help.className = "menu-help";
   help.textContent =
     "Drive with W A S D or the arrow keys. R restarts, and Esc opens this menu.";
-  plate.append(title, length, form, help);
+  plate.append(circuits, title, length, form, help);
 
   // Esc closes a dialog by itself. That means "continue", if there is a game.
   dialog.addEventListener("cancel", (event) => {
@@ -95,6 +113,35 @@ export function addButton(text: string, onClick: () => void): HTMLButtonElement 
   return button;
 }
 
+/** A drawing of every track, of which exactly one is chosen. */
+function addTrackChoice(
+  tracks: Record<string, Track>,
+  chosen: string,
+  formId: string,
+  onChoose: (id: string) => void,
+): HTMLElement {
+  const group = document.createElement("fieldset");
+  group.className = "circuits";
+  group.setAttribute("aria-label", "Track");
+  for (const [id, track] of Object.entries(tracks)) {
+    const option = document.createElement("label");
+    option.title = track.data.name;
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "track";
+    input.value = id;
+    input.checked = id === chosen;
+    input.setAttribute("form", formId);
+    input.setAttribute("aria-label", track.data.name);
+    input.addEventListener("change", () => onChoose(id));
+    const picture = document.createElement("span");
+    picture.appendChild(drawCircuit(track));
+    option.append(input, picture);
+    group.appendChild(option);
+  }
+  return group;
+}
+
 /** A row of options, of which exactly one is chosen. */
 function addChoice(
   label: string,
@@ -119,25 +166,4 @@ function addChoice(
     group.appendChild(option);
   }
   return group;
-}
-
-const SVG = "http://www.w3.org/2000/svg";
-
-/** The lap as a strip of light, drawn like the mini-map. */
-function drawCircuit(track: Track): SVGElement {
-  const { size, place } = fitMap(track.samples);
-  const picture = document.createElementNS(SVG, "svg");
-  picture.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
-  picture.setAttribute("aria-hidden", "true");
-  const points = track.samples.map((sample) => {
-    const { x, y } = place(sample);
-    return `${x.toFixed(1)} ${y.toFixed(1)}`;
-  });
-  for (const className of ["glow", "strip"]) {
-    const path = document.createElementNS(SVG, "path");
-    path.setAttribute("class", className);
-    path.setAttribute("d", `M${points.join("L")}Z`);
-    picture.appendChild(path);
-  }
-  return picture;
 }

@@ -48,7 +48,8 @@ Then open the address it prints, usually http://localhost:5173.
 
 ## Racing
 
-The game opens with a menu. Choose the number of laps and how fast the rivals are, and press **Start race**. You start last. Five red lights come on one by one, and
+The game opens with a menu. Choose a track, the number of laps and how fast the
+rivals are, and press **Start race**. You start last. Five red lights come on one by one, and
 the race starts when they all go out. The wait is different every time. **Drive
 alone** gives you the empty track, with your ghost car.
 
@@ -64,12 +65,20 @@ rivals do the same to you.
 You hear the rivals from the left or the right, louder when they are near. When one
 slides, you see its smoke and tyre marks.
 
+**Championship:** four races in a row on both circuits, at different times of day.
+The laps and the rivals are the ones chosen in the menu. The first six places give
+12, 9, 7, 5, 3 and 1 points, and after each race you see the table. With equal
+points, the driver with more wins is ahead. It is saved after every race, so you
+can close the page and go on another day. A race that you leave before the finish
+does not count, and you can drive it again. The points and the races are in
+`src/data/championship.json`.
+
 At the top left you see the order and how many seconds each car is behind the
 leader. The names, colours and speeds are in `src/data/race.json`.
 
 ## Tracks
 
-All tracks are invented. The address chooses one, such as `/?track=canyon`:
+All tracks are invented. Choose one in the menu:
 
 | Track | Length | Character |
 |---|---|---|
@@ -77,6 +86,7 @@ All tracks are invented. The address chooses one, such as `/?track=canyon`:
 | Ember Canyon Circuit | 4.3 km | Wide and fast, in the desert, through a gorge and round one hairpin |
 | Test Loop | 1.2 km | Short, for trying things out |
 
+The address keeps the track, for example `/?track=canyon`.
 
 **Track editor:** open http://localhost:5173/editor.html. Drag, add and delete
 points, and the road changes as you drag. Corners that are too tight turn red.

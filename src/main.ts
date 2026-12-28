@@ -1,5 +1,6 @@
 import { hear } from "./audio/hearing";
 import { createSoundPlayer } from "./audio/player";
+import { goToTrack, takeArrival, type Arrival } from "./arrival";
 import { createBestLap } from "./bestLap";
 import { blend, statusOf, type CarStatus } from "./carStatus";
 import cameraData from "./data/camera.json";
@@ -50,7 +51,10 @@ const params: CarParams = { ...carParams };
 // The cones would stand on the road, so they have their own page: /?practice
 const isPractice = new URLSearchParams(location.search).has("practice");
 const trackId = chooseTrack(location.search);
-const track = buildTrack(TRACKS[trackId]);
+const tracks = Object.fromEntries(
+  Object.entries(TRACKS).map(([id, data]) => [id, buildTrack(data)]),
+);
+const track = tracks[trackId];
 const look = lookOf(trackId);
 // The practice area is all dry road, without any barriers.
 const world: World | undefined = isPractice ? undefined : { track, ...worldData };
@@ -59,6 +63,8 @@ const game = createGame(startOf(world), params, world, raceData, Math.random);
 const drivers = [...raceData.drivers].sort((a, b) => b.skill - a.skill);
 const everyone = [...drivers, raceData.player];
 const playerIndex = drivers.length;
+// What the player chose before this track opened.
+const arrival = takeArrival(() => sessionStorage);
 
 const bestLap = createBestLap(() => localStorage, track.data.name, [
   carParams,
@@ -108,11 +114,12 @@ const menu =
   world &&
   createStartMenu(
     document.body,
-    world.track,
-    { ...raceData, levels: Object.keys(raceData.levels) },
+    tracks,
+    trackId,
+    { ...raceData, ...arrival, levels: Object.keys(raceData.levels) },
     {
-      startRace: (choice) => begin(() => game.startRace(choice)),
-      driveAlone: () => begin(game.driveAlone),
+      startRace: (id, choice) => open(id, { mode: "race", ...choice }),
+      driveAlone: (id, choice) => open(id, { mode: "alone", ...choice }),
       continue: () => sound.setPaused(false),
     },
   );
@@ -135,7 +142,18 @@ const readInput = createKeyboard({
 const assistReverse = createReverseAssist();
 const debug = createDebugPanel(document.body, params, isPractice);
 
-if (menu) openMenu(false);
+if (arrival && world) start(arrival);
+else if (menu) openMenu(false);
+
+/** Starts here, or on another track. */
+function open(id: string, choice: Arrival): void {
+  if (id === trackId) start(choice);
+  else goToTrack(id, choice);
+}
+
+function start({ mode, laps, level }: Arrival): void {
+  begin(mode === "alone" ? game.driveAlone : () => game.startRace({ laps, level }));
+}
 
 function openMenu(canContinue: boolean): void {
   if (!menu) return;

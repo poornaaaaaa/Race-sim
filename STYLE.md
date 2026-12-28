@@ -94,6 +94,8 @@ daylight.
   car and of its dot on the mini-map. Your own row is bold.
 - The menu and the results use the same dark plate, as tall as the window. The road
   stays in view beside it. Only the main button has the colour of your car.
+- A circuit is always drawn as a thin line, and only the chosen or the next one
+  glows. In the points table, each drawing is the heading of its race.
 - Red is only for the start lights and the brake lights.
 - "slipstream" appears in cyan beside "km/h", because it makes you faster.
 - Lights that are off stay faintly visible, so that you can see how many are left.
