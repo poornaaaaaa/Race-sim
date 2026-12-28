@@ -1,0 +1,15 @@
+{
+  "cylinders": 6,
+  "volume": 0.5,
+  "harmonics": [
+    { "order": 0.5, "level": 0.45 },
+    { "order": 1, "level": 1 },
+    { "order": 1.5, "level": 0.3 },
+    { "order": 2, "level": 0.55 },
+    { "order": 3, "level": 0.35 },
+    { "order": 4, "level": 0.2 },
+    { "order": 6, "level": 0.1 }
+  ],
+  "noise": 0.25,
+  "squeal": 0.35
+}

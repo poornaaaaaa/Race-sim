@@ -1,6 +1,9 @@
+import { squealLevel } from "./audio/pitch";
+import { createSoundPlayer } from "./audio/player";
 import carParams from "./data/cars/car01.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
+import soundData from "./data/sound.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
@@ -46,9 +49,11 @@ createLightPanel(document.body, structuredClone(lightData), (daylight) => {
   view.setDaylight(daylight);
   trackside?.setNight(daylight.isNight);
 });
+const sound = createSoundPlayer(soundData);
 const readInput = createKeyboard({
   KeyR: reset,
   KeyC: view.toggleCamera,
+  KeyM: sound.toggleMute,
 });
 const debug = createDebugPanel(document.body, params);
 
@@ -86,6 +91,16 @@ function render(alpha: number): void {
   // physics state instead would make the car shake on screen.
   view.follow(x, z, heading);
   view.render();
+  const slip = Math.max(
+    Math.abs(forces.front.slip),
+    Math.abs(forces.rear.slip),
+  );
+  sound.update({
+    rpm: forces.rpm,
+    // The engine goes quiet for a moment during a gear shift.
+    throttle: current.shiftTimer > 0 ? 0 : input.throttle,
+    squeal: squealLevel(slip, Math.hypot(current.vx, current.vz)),
+  });
   debug.update(current, input, forces, isPractice ? undefined : track);
 }
 
