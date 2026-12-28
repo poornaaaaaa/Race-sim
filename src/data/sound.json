@@ -11,5 +11,6 @@
     { "order": 6, "level": 0.1 }
   ],
   "noise": 0.25,
-  "squeal": 0.35
+  "squeal": 0.35,
+  "rivals": 0.8
 }

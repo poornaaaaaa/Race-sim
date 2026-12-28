@@ -1,3 +1,4 @@
+import { GLIDE } from "./mixer";
 import { firingFrequency } from "./pitch";
 
 /** How the car sounds. Loaded from src/data/sound.json. Levels are 0 to 1. */
@@ -8,6 +9,7 @@ export interface SoundSettings {
   harmonics: { order: number; level: number }[];
   noise: number; // rushing air
   squeal: number; // sliding tyres
+  rivals: number; // the other cars, next to your own
 }
 
 export interface SoundInput {
@@ -19,24 +21,16 @@ export interface SoundInput {
 export interface EngineSound {
   /** Call as often as you like, such as once per drawn frame. */
   update: (input: SoundInput) => void;
-  setMuted: (isMuted: boolean) => void;
 }
 
-// Changing a value in one jump makes a click. Gliding to it over about this
-// long is too short to notice and too slow to click.
-const GLIDE = 0.02; // seconds
-
-// The browser's limiter makes everything louder again afterwards. This keeps the
-// loudest possible sound below 1, where it would start to crackle.
-const CEILING = 0.55;
-
 /**
- * Builds the sound out of simple parts and connects it to the output. There are
+ * Builds the sound of one car out of simple parts and connects it to the output. There are
  * no recordings: the engine is a few pure tones and some noise.
  */
 export function createEngineSound(
   context: BaseAudioContext,
   settings: SoundSettings,
+  output: AudioNode,
 ): EngineSound {
   const glide = (param: AudioParam, value: number): void => {
     param.setTargetAtTime(value, context.currentTime, GLIDE);
@@ -48,12 +42,7 @@ export function createEngineSound(
     return gain;
   };
 
-  // The volume limit: it turns loud moments down, whatever the settings are.
-  const limiter = context.createDynamicsCompressor();
-  limiter.threshold.value = -12; // decibels
-  limiter.ratio.value = 20;
-  limiter.connect(createGain(CEILING, context.destination));
-  const master = createGain(0, limiter); // silent until the first update
+  const master = createGain(0, output); // silent until the first update
 
   // More throttle opens this filter, so the sound gets brighter and harder.
   const brightness = context.createBiquadFilter();
@@ -89,15 +78,13 @@ export function createEngineSound(
   const squealGain = createGain(0, master);
   noise.connect(squeal).connect(squealGain);
 
-  let isMuted = false;
-
   function update(input: SoundInput): void {
     const frequency = firingFrequency(input.rpm, settings.cylinders);
     const load = 0.45 + 0.55 * input.throttle; // quieter with no throttle
     // The levels together never pass 1, however many harmonics there are.
     const total = settings.harmonics.reduce((sum, { level }) => sum + level, 0);
 
-    glide(master.gain, isMuted ? 0 : settings.volume);
+    glide(master.gain, settings.volume);
     glide(brightness.frequency, 500 + frequency * (1.5 + 6 * input.throttle));
     for (const { harmonic, tone, gain } of tones) {
       glide(tone.frequency, frequency * harmonic.order);
@@ -109,12 +96,7 @@ export function createEngineSound(
     glide(squealGain.gain, settings.squeal * input.squeal * 5);
   }
 
-  function setMuted(value: boolean): void {
-    isMuted = value;
-    glide(master.gain, isMuted ? 0 : settings.volume);
-  }
-
-  return { update, setMuted };
+  return { update };
 }
 
 /** Two seconds of random values: the hiss of an untuned radio. */

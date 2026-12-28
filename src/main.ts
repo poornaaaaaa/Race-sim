@@ -1,3 +1,4 @@
+import { hear } from "./audio/hearing";
 import { createSoundPlayer } from "./audio/player";
 import { createBestLap } from "./bestLap";
 import { blend, statusOf, type CarStatus } from "./carStatus";
@@ -91,7 +92,7 @@ createGraphicsPanel(document.body, structuredClone(graphicsData), (graphics) => 
   tyreEffects.show(graphics);
   ghostCar.setVisible(graphics.ghost);
 });
-const sound = createSoundPlayer(soundData);
+const sound = createSoundPlayer(soundData, drivers.length);
 const hud = createHud(document.body, params.shiftUpRpm);
 const colours = drivers.map(({ colour }) => colour);
 const miniMap = world && createMiniMap(document.body, world.track, colours);
@@ -227,7 +228,13 @@ function render(alpha: number, sinceLastFrame: number): void {
   const lapShare = isOnGrid ? 0 : distance / track.length;
   miniMap?.update({ x, z }, lapShare, others.map(({ now }) => now));
 
-  sound.update(soundOf(current, input, status));
+  sound.update(
+    soundOf(current, input, status),
+    others.map(({ now, input, status }) => ({
+      ...soundOf(now, input, status),
+      heard: hear(current, now),
+    })),
+  );
   debug.update(current, input, forces, world?.track);
 }
 

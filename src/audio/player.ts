@@ -4,21 +4,32 @@ import {
   type SoundInput,
   type SoundSettings,
 } from "./engineSound";
+import { createMixer, type Mixer } from "./mixer";
+import { createRivalSound, type RivalInput, type RivalSound } from "./rivalSound";
 
 export interface SoundPlayer {
-  update: (input: SoundInput) => void;
+  /** Your own car, and the others in an order that never changes. */
+  update: (input: SoundInput, rivals?: RivalInput[]) => void;
   toggleMute: () => void;
   /** Silent while the game waits, or one long note would be left. */
   setPaused: (isPaused: boolean) => void;
 }
 
+// Every engine is a little higher than the one before, so you can tell them apart.
+const TUNE_STEP = 0.025;
+
 /**
- * Plays the engine sound. Browsers block sound until the user does something, so
+ * Plays the sound of your car and of the rivals. Browsers block sound until the user does something, so
  * it starts at the first key or click.
  */
-export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
+export function createSoundPlayer(
+  settings: SoundSettings,
+  rivalCount = 0,
+): SoundPlayer {
   let context: AudioContext | undefined;
+  let mixer: Mixer | undefined;
   let engine: EngineSound | undefined;
+  let rivalSounds: RivalSound[] = [];
   let isMuted = false;
   let isPaused = false;
 
@@ -28,9 +39,16 @@ export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
       if (context.state === "suspended") void context.resume();
       return;
     }
-    context = new AudioContext();
-    engine = createEngineSound(context, settings);
-    engine.setMuted(isMuted || isPaused);
+    const created = new AudioContext();
+    context = created;
+    mixer = createMixer(created);
+    const { input } = mixer;
+    engine = createEngineSound(created, settings, input);
+    rivalSounds = Array.from({ length: rivalCount }, (_, i) => {
+      const tune = 1 + (i - (rivalCount - 1) / 2) * TUNE_STEP;
+      return createRivalSound(created, settings, input, tune);
+    });
+    mixer.setMuted(isMuted || isPaused);
   }
   window.addEventListener("keydown", start);
   window.addEventListener("pointerdown", start);
@@ -42,14 +60,17 @@ export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
   });
 
   return {
-    update: (input) => engine?.update(input),
+    update(input, rivals = []) {
+      engine?.update(input);
+      rivalSounds.forEach((sound, i) => sound.update(rivals[i]));
+    },
     toggleMute: () => {
       isMuted = !isMuted;
-      engine?.setMuted(isMuted || isPaused);
+      mixer?.setMuted(isMuted || isPaused);
     },
     setPaused: (value) => {
       isPaused = value;
-      engine?.setMuted(isMuted || isPaused);
+      mixer?.setMuted(isMuted || isPaused);
     },
   };
 }
