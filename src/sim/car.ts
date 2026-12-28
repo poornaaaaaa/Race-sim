@@ -1,4 +1,5 @@
 import type { DriverInput } from "./driverInput";
+import { stepGearbox, type EngineParams, type GearboxState } from "./engine";
 import { carForces } from "./forces";
 import { moveTowards } from "./math";
 import type { TyreParams } from "./tyre";
@@ -7,7 +8,7 @@ import type { TyreParams } from "./tyre";
  * Everything the car remembers from one step to the next. Position and velocity
  * use world directions, because a sliding car does not go where it points.
  */
-export interface CarState {
+export interface CarState extends GearboxState {
   x: number; // metres
   z: number; // metres
   heading: number; // radians: 0 faces +Z, and turning left increases it
@@ -28,13 +29,13 @@ export const PARKED: CarState = {
   yawRate: 0,
   wheelAngle: 0,
   acceleration: 0,
+  gear: 1,
+  shiftTimer: 0,
 };
 
 /** Settings that stay the same while driving. Loaded from src/data/cars/. */
-export interface CarParams extends TyreParams {
+export interface CarParams extends TyreParams, EngineParams {
   mass: number; // kg
-  maxEngineForce: number; // N, the limit at low speed
-  maxEnginePower: number; // W, the limit at high speed
   maxBrakeForce: number; // N, all wheels together
   airDensity: number; // kg/m³
   dragArea: number; // m², drag coefficient times frontal area (CdA)
@@ -120,5 +121,6 @@ export function stepCar(
     yawRate,
     wheelAngle,
     acceleration,
+    ...stepGearbox(state, forces.rpm, params, dt),
   };
 }

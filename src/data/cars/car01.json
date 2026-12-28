@@ -1,7 +1,5 @@
 {
   "mass": 700,
-  "maxEngineForce": 7000,
-  "maxEnginePower": 300000,
   "maxBrakeForce": 14000,
   "airDensity": 1.2,
   "dragArea": 1.1,
@@ -21,5 +19,22 @@
   "weightTransferTime": 0.1,
   "frontBrakeShare": 0.58,
   "frontPedalGrip": 0.85,
-  "rearPedalGrip": 0.6
+  "rearPedalGrip": 0.6,
+  "torqueCurve": [
+    { "rpm": 2000, "torque": 220 },
+    { "rpm": 4000, "torque": 300 },
+    { "rpm": 6000, "torque": 360 },
+    { "rpm": 8000, "torque": 370 },
+    { "rpm": 9500, "torque": 330 },
+    { "rpm": 10500, "torque": 250 }
+  ],
+  "idleRpm": 2000,
+  "engineBrakingTorque": 20,
+  "gearRatios": [3.2, 2.4, 1.9, 1.55, 1.3, 1.1],
+  "finalDrive": 3.6,
+  "wheelRadius": 0.33,
+  "driveEfficiency": 0.92,
+  "shiftUpRpm": 9800,
+  "shiftDownRpm": 5800,
+  "shiftTime": 0.1
 }

@@ -1,5 +1,6 @@
 import type { CarParams, CarState } from "./car";
 import type { DriverInput } from "./driverInput";
+import { engineRpm, engineTorque, forceAtWheels } from "./engine";
 import { clamp } from "./math";
 import { sidewaysForce, slipAngle } from "./tyre";
 
@@ -21,7 +22,8 @@ export interface CarForces {
   leftSpeed: number; // m/s, anything but 0 means the car is sliding a little
   front: AxleState;
   rear: AxleState;
-  engine: number; // N
+  rpm: number; // engine turns per minute
+  engine: number; // N, negative when it slows a car that rolls forwards
   drag: number; // N, how hard the air resists
   forward: number; // N, everything along the car added up
   left: number; // N, everything across the car added up
@@ -64,12 +66,23 @@ export function carForces(
   const frontLimit = params.frontPedalGrip * frontBudget;
   const rearLimit = params.rearPedalGrip * rearBudget;
 
-  // Power = force * speed, so the same power gives less force the faster we go.
-  // Speed counts as at least 1 m/s, so we never divide by zero.
-  const powerLimit = params.maxEnginePower / Math.max(forwardSpeed, 1);
-  const wantedEngine =
-    input.throttle * Math.min(params.maxEngineForce, powerLimit);
-  const engine = Math.min(wantedEngine, rearLimit); // rear-wheel drive
+  // Rear-wheel drive. During a gear shift the engine is disconnected.
+  const rpm = engineRpm(forwardSpeed, state.gear, params);
+  const isConnected = state.shiftTimer === 0;
+  const torqueFromEngine = isConnected
+    ? input.throttle * engineTorque(rpm, params.torqueCurve)
+    : 0;
+  const engine = Math.min(
+    forceAtWheels(torqueFromEngine, state.gear, params),
+    rearLimit,
+  );
+
+  // With the throttle released the engine resists turning. That works like an
+  // extra brake at the rear, so it is added to the rear brakes.
+  const engineBraking =
+    isConnected && input.throttle === 0
+      ? forceAtWheels(params.engineBrakingTorque, state.gear, params)
+      : 0;
 
   const wantedBrakes = input.brake * params.maxBrakeForce;
   const frontBrakes = Math.min(
@@ -79,7 +92,7 @@ export function carForces(
   // Rolling backwards, the brakes push the same way as the engine, so there the
   // two have to share the limit.
   const rearBrakes = Math.min(
-    wantedBrakes * (1 - params.frontBrakeShare),
+    wantedBrakes * (1 - params.frontBrakeShare) + engineBraking,
     forwardSpeed < 0 ? rearLimit - engine : rearLimit,
   );
   const rearPedals =
@@ -109,6 +122,13 @@ export function carForces(
   const frontLeftForce = front.sideways * cos;
   const push = engine + frontForwardForce;
 
+  // For the panel: engine braking only resists motion, so a parked car has none.
+  const usedEngineBraking = clamp(
+    (params.mass * forwardSpeed) / dt,
+    -engineBraking,
+    engineBraking,
+  );
+
   const drag = 0.5 * params.airDensity * params.dragArea * forwardSpeed ** 2;
   const rolling = params.rollingResistance * params.mass * GRAVITY;
 
@@ -128,7 +148,8 @@ export function carForces(
     leftSpeed,
     front,
     rear,
-    engine,
+    rpm,
+    engine: engine - usedEngineBraking,
     drag,
     forward,
     left: frontLeftForce + rear.sideways,

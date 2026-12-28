@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PARKED, stepCar, type CarParams, type CarState } from "./car";
 import type { DriverInput } from "./driverInput";
+import { engineRpm } from "./engine";
 import { axleLoads, carForces, GRAVITY } from "./forces";
 
 const DT = 1 / 120;
@@ -9,8 +10,6 @@ const DT = 1 / 120;
 // break the tests. They check the maths, not the tuning.
 const params: CarParams = {
   mass: 700,
-  maxEngineForce: 7000,
-  maxEnginePower: 300_000,
   maxBrakeForce: 14_000,
   airDensity: 1.2,
   dragArea: 1.1,
@@ -31,12 +30,33 @@ const params: CarParams = {
   frontBrakeShare: 0.58,
   frontPedalGrip: 0.85,
   rearPedalGrip: 0.6,
+  torqueCurve: [
+    { rpm: 2000, torque: 220 },
+    { rpm: 4000, torque: 300 },
+    { rpm: 6000, torque: 360 },
+    { rpm: 8000, torque: 370 },
+    { rpm: 9500, torque: 330 },
+    { rpm: 10500, torque: 250 },
+  ],
+  idleRpm: 2000,
+  engineBrakingTorque: 20,
+  gearRatios: [3.2, 2.4, 1.9, 1.55, 1.3, 1.1],
+  finalDrive: 3.6,
+  wheelRadius: 0.33,
+  driveEfficiency: 0.92,
+  shiftUpRpm: 9800,
+  shiftDownRpm: 5800,
+  shiftTime: 0.1,
 };
 
 const nothing: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
-/** A car already rolling straight ahead, along +Z. */
-const rollingAt = (speed: number): CarState => ({ ...PARKED, vz: speed });
+/** A car already rolling straight ahead, along +Z, in a gear that suits it. */
+function rollingAt(speed: number): CarState {
+  let gear = 1;
+  while (engineRpm(speed, gear, params) > params.shiftUpRpm) gear++;
+  return { ...PARKED, vz: speed, gear };
+}
 
 const forwardSpeed = ({ heading, vx, vz }: CarState) =>
   vx * Math.sin(heading) + vz * Math.cos(heading);
@@ -73,10 +93,26 @@ describe("driving straight", () => {
     expect(steps * DT).toBeLessThan(4.6);
   });
 
-  it("settles near 76 m/s, where the forces cancel out", () => {
+  it("shifts up at the right speeds and never back down", () => {
+    const states = drive(PARKED, fullThrottle, 60);
+    const shiftSpeeds: number[] = [];
+    for (let i = 1; i < states.length; i++) {
+      const change = states[i].gear - states[i - 1].gear;
+      expect(change).toBeGreaterThanOrEqual(0);
+      if (change > 0) shiftSpeeds.push(states[i].vz * 3.6);
+    }
+    const expected = [106, 141, 178, 218, 261]; // km/h
+    expect(shiftSpeeds).toHaveLength(expected.length);
+    shiftSpeeds.forEach((speed, i) => {
+      expect(Math.abs(speed - expected[i])).toBeLessThan(1);
+    });
+  });
+
+  it("settles near 273 km/h in 6th gear, where the forces cancel out", () => {
     const end = driveToEnd(PARKED, fullThrottle, 120);
-    expect(end.vz).toBeGreaterThan(75.5);
-    expect(end.vz).toBeLessThan(76.5);
+    expect(end.gear).toBe(6);
+    expect(end.vz * 3.6).toBeGreaterThan(272);
+    expect(end.vz * 3.6).toBeLessThan(274);
     expect(carForces(end, fullThrottle, params, DT).forward).toBeCloseTo(0, 3);
   });
 
@@ -102,18 +138,39 @@ describe("driving straight", () => {
     expect(states[states.length - 1].vz).toBeCloseTo(0, 9);
   });
 
-  it("accelerates less when the car is heavier", () => {
-    // 30% throttle, so that the engine is the limit and not the grip:
-    // (2100 N - rolling resistance) / 1400 kg = 1.353 m/s².
-    const heavy = { ...params, mass: 1400 };
-    const next = stepCar(PARKED, { ...nothing, throttle: 0.3 }, heavy, DT);
-    expect(next.vz / DT).toBeCloseTo(1.353, 3);
+  it("has no engine force during a gear shift", () => {
+    const shifting = { ...rollingAt(20), shiftTimer: 0.05 };
+    expect(carForces(shifting, fullThrottle, params, DT).engine).toBe(0);
+    expect(carForces(shifting, nothing, params, DT).engine).toBe(0);
+    expect(carForces(rollingAt(20), fullThrottle, params, DT).engine).toBeGreaterThan(0);
+    expect(carForces(rollingAt(20), nothing, params, DT).engine).toBeLessThan(0);
   });
 
-  it("slows through drag and rolling resistance when coasting", () => {
-    // At 20 m/s: drag 264 N + rolling 103 N = 367 N, and 367 / 700 = 0.524.
+  it("reports no engine braking when parked", () => {
+    expect(carForces(PARKED, nothing, params, DT).engine).toBe(0);
+  });
+
+  it("shifts back down to 1st gear while braking to a stop", () => {
+    const states = drive(rollingAt(70), fullBrake, 8);
+    expect(states[0].gear).toBeGreaterThan(4);
+    expect(states[states.length - 1].gear).toBe(1);
+    expect(Math.min(...states.map((state) => state.vz))).toBeGreaterThan(-1e-9);
+  });
+
+  it("accelerates less when the car is heavier", () => {
+    // 30% throttle, so that the engine is the limit and not the grip:
+    // 0.3 * 220 N·m in 1st gear is 2120 N at the wheels, and
+    // (2120 N - rolling resistance) / 1400 kg = 1.367 m/s².
+    const heavy = { ...params, mass: 1400 };
+    const next = stepCar(PARKED, { ...nothing, throttle: 0.3 }, heavy, DT);
+    expect(next.vz / DT).toBeCloseTo(1.367, 3);
+  });
+
+  it("slows through drag, rolling resistance and the engine when coasting", () => {
+    // At 20 m/s in 1st gear: drag 264 N + rolling 103 N + engine 642 N = 1009 N,
+    // and 1009 / 700 = 1.442.
     const next = stepCar(rollingAt(20), nothing, params, DT);
-    expect((next.vz - 20) / DT).toBeCloseTo(-0.524, 3);
+    expect((next.vz - 20) / DT).toBeCloseTo(-1.442, 3);
   });
 });
 
@@ -285,7 +342,8 @@ describe("shared grip", () => {
   });
 
   it("splits the brakes 58% front and 42% rear", () => {
-    const state = { ...rollingAt(30), vx: 1 };
+    // In mid-shift, so that engine braking does not add to the rear.
+    const state = { ...rollingAt(30), vx: 1, shiftTimer: 0.05 };
     const free = carForces(state, nothing, params, DT);
     const braking = carForces(state, { ...nothing, brake: 0.2 }, params, DT);
     // 2800 N of braking: 1624 N of 5127 N at the front, 1176 N of 6959 N behind.
@@ -299,7 +357,8 @@ describe("shared grip", () => {
       const car = { ...params, rearPedalGrip };
       const both: DriverInput = { throttle: 1, brake: 1, steer: 1 };
       const state = { ...rollingAt(-20), vx: 1 };
-      const free = carForces(state, nothing, car, DT).rear.sideways;
+      const shifting = { ...state, shiftTimer: 0.05 }; // no engine braking
+      const free = carForces(shifting, nothing, car, DT).rear.sideways;
       const share = carForces(state, both, car, DT).rear.sideways / free;
       expect(share).toBeCloseTo(Math.sqrt(1 - rearPedalGrip ** 2), 6);
       for (const { x, z, heading } of drive(state, both, 5, car)) {
