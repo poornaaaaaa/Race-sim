@@ -2,7 +2,10 @@ import * as THREE from "three";
 import { locate } from "../sim/track/locate";
 import { makeStrip } from "../sim/track/strip";
 import { barrierOffset, besideTrack, type Track } from "../sim/track/track";
+import { drawTexture } from "./canvas";
+import { insideOf } from "./placement";
 import { createRandom } from "./random";
+import { addScenery, type Glow } from "./scenery";
 
 const LAMP_SPACING = 40; // metres along the track
 const LAMP_HEIGHT = 14;
@@ -16,13 +19,14 @@ export interface Trackside {
   setNight: (isNight: boolean) => void;
 }
 
-/** Adds the water, floodlights, buildings and boats around a track. */
+/** Adds the water, floodlights, city, boats and everything beside the track. */
 export function addTrackside(scene: THREE.Scene, track: Track): Trackside {
   const glowing = [
     ...addLamps(scene, track),
     ...addLightStrips(scene, track),
     addBuildings(scene, track),
     addBoats(scene, track),
+    ...addScenery(scene, track),
   ];
   addWater(scene, track);
 
@@ -30,14 +34,6 @@ export function addTrackside(scene: THREE.Scene, track: Track): Trackside {
     for (const glow of glowing) glow(isNight);
   }
   return { setNight };
-}
-
-type Glow = (isOn: boolean) => void;
-
-/** The side with the water: inside the loop, so it depends on the direction. */
-function insideOf(track: Track): 1 | -1 {
-  const turn = track.samples.reduce((sum, { curvature }) => sum + curvature, 0);
-  return turn > 0 ? 1 : -1;
 }
 
 function addWater(scene: THREE.Scene, track: Track): void {
@@ -275,45 +271,30 @@ function addBoats(scene: THREE.Scene, track: Track): Glow {
   };
 }
 
-function createCanvas(width: number, height: number): {
-  canvas: HTMLCanvasElement;
-  pen: CanvasRenderingContext2D;
-} {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const pen = canvas.getContext("2d");
-  if (!pen) throw new Error("This browser cannot draw on a canvas");
-  return { canvas, pen };
-}
-
 function createGlowTexture(): THREE.Texture {
-  const { canvas, pen } = createCanvas(64, 64);
-  const gradient = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, "rgb(255 255 255 / 90%)");
-  gradient.addColorStop(0.2, "rgb(255 255 255 / 35%)");
-  gradient.addColorStop(1, "rgb(255 255 255 / 0%)");
-  pen.fillStyle = gradient;
-  pen.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
+  return drawTexture(64, 64, (pen) => {
+    const gradient = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "rgb(255 255 255 / 90%)");
+    gradient.addColorStop(0.2, "rgb(255 255 255 / 35%)");
+    gradient.addColorStop(1, "rgb(255 255 255 / 0%)");
+    pen.fillStyle = gradient;
+    pen.fillRect(0, 0, 64, 64);
+  });
 }
 
 /** A grid of windows. About a third are lit, in a few warm and cool colours. */
 function createWindowTexture(random: () => number): THREE.Texture {
   const [columns, rows, cell] = [8, 16, 16];
-  const { canvas, pen } = createCanvas(columns * cell, rows * cell);
-  pen.fillStyle = "#000000";
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-
   const colours = ["#ffd9a0", "#ffe9c9", "#bcd4ff", "#ffb566"];
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      if (random() > 0.35) continue;
-      pen.fillStyle = colours[Math.floor(random() * colours.length)];
-      pen.fillRect(column * cell + 3, row * cell + 4, cell - 6, cell - 8);
+  return drawTexture(columns * cell, rows * cell, (pen) => {
+    pen.fillStyle = "#000000";
+    pen.fillRect(0, 0, columns * cell, rows * cell);
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        if (random() > 0.35) continue;
+        pen.fillStyle = colours[Math.floor(random() * colours.length)];
+        pen.fillRect(column * cell + 3, row * cell + 4, cell - 6, cell - 8);
+      }
     }
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  });
 }

@@ -21,6 +21,16 @@ copy of a real place: names, layout, buildings and signs are all invented.
 | Neon pink | `#ff4fa0` | the light strip on the city side |
 | Floodlight | `#f4f8ff` | lamps, lines and text |
 
+## Beside the track
+
+- **Water side:** boats and thin cyan lights. Nothing tall, to keep the view open.
+- **City side:** boards, palms, grandstands with a pink roof light, and marshal
+  huts with a warm window.
+- **Brands** on the boards are invented: Tidewire, Moth & Mast, Quay Nine Radio and
+  Saltlight.
+- **The crowd is quiet.** Its colours are dull, so that it never competes with the
+  track.
+
 ## Fonts
 
 - **Numbers:** our own, drawn as strips of light in `src/ui/digits.ts`. They are

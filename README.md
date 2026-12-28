@@ -54,6 +54,9 @@ points, and the road changes as you drag. Corners that are too tight turn red.
 Put an exported file in `src/data/tracks/`, and the game finds it by its file
 name. Then run `npm run check-tracks`.
 
+The grandstands, boards, palms, buildings and boats are placed by rules, so a new
+track gets its own scenery without any extra work.
+
 ## The race display
 
 The strips on both sides of the gear are the shift lights. They fill towards the

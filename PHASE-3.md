@@ -258,9 +258,9 @@ Needs Phase 2 Step 4.
   using `InstancedMesh`, with a fixed random seed so the scenery never changes.
 - **I write:** the rule for where each object may go, using distance and offset.
 - **Done when:**
-  - [ ] Nothing stands on the road or inside a barrier
+  - [x] Nothing stands on the road or inside a barrier
   - [ ] 200 km/h feels faster than it did before
-  - [ ] The scenery adds only a few draw calls (`renderer.info.render.calls`)
+  - [x] The scenery adds only a few draw calls (`renderer.info.render.calls`)
 
 ## Step 10: Final polish
 
