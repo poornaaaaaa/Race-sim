@@ -18,7 +18,7 @@ let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 const view = createView(document.body);
 const car = addCar(view.scene, carParams);
 const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
-const debug = createDebugPanel(document.body);
+const debug = createDebugPanel(document.body, carParams);
 
 function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.

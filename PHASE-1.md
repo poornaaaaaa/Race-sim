@@ -157,7 +157,7 @@ before we trust the car to it.
 
   Also: the opposite slip angle gives exactly the opposite force.
 - **Done when:**
-  - [ ] Tests pass, and the graph rises, peaks near 8°, then falls
+  - [x] Tests pass, and the graph rises, peaks near 8°, then falls
   - [ ] I changed B, C and grip one at a time and can say what each one does
 
 ## Step 4: A car that can slide
