@@ -81,4 +81,5 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - The menu and the results use the same dark plate, as tall as the window. The road
   stays in view beside it. Only the main button has the colour of your car.
 - Red is only for the start lights and the brake lights.
+- "slipstream" appears in cyan beside "km/h", because it makes you faster.
 - Lights that are off stay faintly visible, so that you can see how many are left.

@@ -111,5 +111,17 @@
   transform-origin: bottom;
 }
 .hud-unit {
+  position: relative;
   font-size: 0.95em;
+}
+/* Beside the unit and not in its place, so that nothing moves. */
+.hud-unit span {
+  position: absolute;
+  left: calc(100% + 0.9em);
+  color: var(--water);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hud.sheltered .hud-unit span {
+  opacity: 1;
 }

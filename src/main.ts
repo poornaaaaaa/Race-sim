@@ -219,6 +219,7 @@ function render(alpha: number, sinceLastFrame: number): void {
     rpm: forces.rpm,
     throttle: input.throttle,
     brake: input.brake,
+    isInSlipstream: shelter > NOTICEABLE && speed > FAST,
   });
 
   showRace();
@@ -238,6 +239,8 @@ function render(alpha: number, sinceLastFrame: number): void {
   debug.update(current, input, forces, world?.track);
 }
 
+const NOTICEABLE = 0.08; // the share of the air drag that a car ahead takes
+const FAST = 25; // m/s. Slower than this the air hardly matters
 const GO_TIME = 1; // seconds that the lights stay in view after the start
 
 /** The other cars, or none without a race. */

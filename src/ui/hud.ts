@@ -10,6 +10,7 @@ export interface HudValues {
   rpm: number;
   throttle: number; // 0 to 1
   brake: number; // 0 to 1
+  isInSlipstream: boolean;
 }
 
 export interface Hud {
@@ -41,7 +42,9 @@ export function createHud(container: HTMLElement, shiftRpm: number): Hud {
   const brake = addPart(addPart(main, "div", "hud-pedal"), "i");
   const showSpeed = addNumber(main, "hud-speed", 3);
   const throttle = addPart(addPart(main, "div", "hud-pedal"), "i");
-  addPart(hud, "div", "hud-unit").textContent = "km/h";
+  const unit = addPart(hud, "div", "hud-unit");
+  unit.textContent = "km/h";
+  addPart(unit, "span").textContent = "slipstream";
 
   let lastSpeedChange = -Infinity;
 
@@ -51,6 +54,7 @@ export function createHud(container: HTMLElement, shiftRpm: number): Hud {
       side.forEach((light, i) => light.classList.toggle("on", i < lit));
     }
     hud.classList.toggle("shift", lit === LIGHTS);
+    hud.classList.toggle("sheltered", values.isInSlipstream);
 
     showGear(values.gear === REVERSE ? "R" : values.gear);
     brake.style.transform = `scaleY(${values.brake})`;

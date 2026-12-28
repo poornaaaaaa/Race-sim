@@ -57,6 +57,11 @@ The five rivals have the same car as you, with the same physics: they only use t
 pedals and the steering wheel. They know how fast each corner can be driven, brake
 in time for it, and move over to pass. Cars that touch push each other.
 
+**Slipstream:** close behind another car there is less wind against you, so you are
+faster than the car ahead. The word "slipstream" next to the speed tells you when
+it helps. Follow on the straight, and pull out just before you reach the car. The
+rivals do the same to you.
+
 You hear the rivals from the left or the right, louder when they are near. When one
 slides, you see its smoke and tyre marks.
 
