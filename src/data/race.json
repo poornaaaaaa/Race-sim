@@ -3,9 +3,9 @@
   "laps": 3,
   "level": "medium",
   "levels": {
-    "easy": { "cornering": 6.2, "braking": 6 },
-    "medium": { "cornering": 9, "braking": 8 },
-    "hard": { "cornering": 11.5, "braking": 9.5 }
+    "easy": { "cornering": 6.6, "braking": 6.5 },
+    "medium": { "cornering": 9.6, "braking": 8.8 },
+    "hard": { "cornering": 11.5, "braking": 10 }
   },
   "lightsOut": { "min": 0.6, "max": 2.6 },
   "slipstream": { "most": 0.4, "reach": 45, "halfWidth": 2.2 },

@@ -31,13 +31,21 @@ export interface OtherCar {
 const LOOK_AHEAD = 6; // metres, and a bit more for every m/s
 const LOOK_AHEAD_TIME = 0.35; // seconds
 const SIDE_ROOM = 1.65; // metres from my middle to the side of another car
-const EDGE_ROOM = 1.3; // metres from the middle of the car to the road's edge
+const EDGE_ROOM = 1.6; // metres from the middle of the car to the road's edge
 const CAR_LENGTH = 6; // metres, with a little air
 const LANE_SPEED = 3; // m/s, how fast they move to another lane
 const PASSING_TIME = 1.6; // seconds before reaching a car, to start moving over
 const MOVING_OVER = 0.93; // the share of the corner speed while they do
+const DRIFT_ALLOWED = 0.4; // metres away from the lane
+const DRIFT_CARE = 0.1; // the share of the speed to give up for every metre more
 const CREEP = 2; // m/s, to get past a car that stands still
 const FOLLOWING_TIME = 0.12; // seconds of extra room behind another car
+const TOW_REACH = 45; // metres, how far ahead a car is still worth following
+const TOW_SPEED = 25; // m/s, slower than this the air hardly matters
+const STRAIGHT_TIME = 3; // seconds without a corner that needs the brakes
+const DANGER_REACH = 200; // metres, to look past the car ahead
+const DANGER = 8; // m/s, a car so much slower is something to drive round
+const REACTION_TIME = 0.25; // seconds
 const PEDAL = 0.5; // how much pedal for every m/s of difference
 const SAFE_SHARE = 0.85; // of the grip, because nobody drives perfectly
 const LEAST_PEDAL = 0.1; // always a little, or a sliding car would only roll
@@ -65,7 +73,9 @@ export function drive(
   const speed = car.vx * Math.sin(car.heading) + car.vz * Math.cos(car.heading);
 
   const half = track.data.roadWidth / 2 - EDGE_ROOM;
-  const wanted = chooseLane(place.offset, speed, others, style.lane, half);
+  const tow = findTow(place, speed, others, style, track);
+  const home = tow?.offset ?? style.lane;
+  const wanted = chooseLane(place.offset, speed, others, home, half);
   const lane = moveTowards(memory.lane, wanted, LANE_SPEED * dt);
 
   const isOffRoad =
@@ -73,8 +83,11 @@ export function drive(
   const steer = steerTo(car, place, lane, speed, params, track);
   // Moving over uses up some of the grip that the corner needs.
   const isMovingOver = Math.abs(wanted - lane) > 0.3;
+  // At the limit the front tyres slip and the car drifts wide. Then lift off.
+  const drift = Math.max(Math.abs(place.offset - lane) - DRIFT_ALLOWED, 0);
+  const calmer = Math.max(1 - drift * DRIFT_CARE, 0.7);
   const target = Math.min(
-    cornerSpeed(place, style, track) * (isMovingOver ? MOVING_OVER : 1),
+    cornerSpeed(place, speed, style, track) * (isMovingOver ? MOVING_OVER : 1) * calmer,
     speedBehind(place.offset, speed, wanted, others, style.braking),
     isOffRoad ? GRASS_SPEED : Infinity,
   );
@@ -106,6 +119,11 @@ export function drive(
   };
 }
 
+/** The sideways acceleration that a driver trusts the tyres with, in m/s². */
+function safeGrip({ frontGrip }: CarParams): number {
+  return frontGrip * GRAVITY * SAFE_SHARE;
+}
+
 /**
  * The share of the grip that the corner leaves for the pedals. This is the
  * friction circle: a tyre that turns at its limit has nothing left for braking,
@@ -119,19 +137,25 @@ function spareGrip(
 ): number {
   // How fast the car turns now, or how fast the road will soon make it turn.
   const turning = Math.max(Math.abs(yawRate), Math.abs(speed * curvature));
-  const limit = params.frontGrip * GRAVITY * SAFE_SHARE;
-  const sideways = (speed * turning) / limit;
+  const sideways = (speed * turning) / safeGrip(params);
   return Math.max(Math.sqrt(Math.max(1 - sideways ** 2, 0)), LEAST_PEDAL);
 }
 
-/** The planned speed here. The inside of a corner is tighter, so slower. */
+/**
+ * The planned speed. The pedal only reacts once the car is too fast, so look a
+ * moment ahead, or it would always be a little late. The inside of a corner is
+ * tighter, so slower.
+ */
 function cornerSpeed(
   { sample, offset }: TrackPlace,
+  speed: number,
   { speeds, pace }: DriverStyle,
-  { samples }: Track,
+  { samples, spacing }: Track,
 ): number {
+  const soon = sample + Math.round((REACTION_TIME * Math.max(speed, 0)) / spacing);
+  const planned = Math.min(speeds[sample], speeds[soon % speeds.length]);
   const tighter = 1 - samples[sample].curvature * offset;
-  return pace * speeds[sample] * Math.sqrt(clamp(tighter, 0.5, 1.2));
+  return pace * planned * Math.sqrt(clamp(tighter, 0.5, 1.2));
 }
 
 /**
@@ -154,13 +178,41 @@ function steerTo(
   const direction = Math.atan2(target.x - car.x, target.z - car.z);
   const turn = angleBetween(car.heading, direction);
   const wheelbase = params.frontAxleDistance + params.rearAxleDistance;
-  const angle = Math.atan((2 * wheelbase * Math.sin(turn)) / distance);
+  // Turning tighter than the tyres can hold makes the rear slide.
+  const tightest = safeGrip(params) / Math.max(speed, 1) ** 2;
+  const curvature = clamp((2 * Math.sin(turn)) / distance, -tightest, tightest);
+  const angle = Math.atan(wheelbase * curvature);
 
   // The input is a share of the largest angle that this speed allows. The wheel
   // angle is positive to the left, and the input is positive to the right.
   const limit =
     params.maxWheelAngle / (1 + Math.abs(speed) / params.steerFadeSpeed);
   return clamp(-angle / limit, -1, 1);
+}
+
+/**
+ * The car whose slipstream is worth driving in. Only on a straight, because a
+ * corner needs the driver's own line. Close to the other car chooseLane() then
+ * pulls out to pass.
+ */
+function findTow(
+  place: TrackPlace,
+  speed: number,
+  others: OtherCar[],
+  { speeds }: DriverStyle,
+  { spacing }: Track,
+): OtherCar | undefined {
+  const next = place.sample + Math.round((STRAIGHT_TIME * speed) / spacing);
+  const isStraight = speeds[next % speeds.length] > speed;
+  // The car ahead hides what comes after it. It would swerve at the last moment.
+  const isBlocked = others.some(
+    (car) =>
+      car.ahead > 0 && car.ahead < DANGER_REACH && car.speed < speed - DANGER,
+  );
+  if (speed < TOW_SPEED || !isStraight || isBlocked) return undefined;
+  return others
+    .filter(({ ahead }) => ahead > CAR_LENGTH && ahead < TOW_REACH)
+    .sort((a, b) => a.ahead - b.ahead)[0];
 }
 
 /** Moves over for slower cars ahead, and leaves room for cars alongside. */
