@@ -59,6 +59,8 @@ The strips on both sides of the gear are the shift lights. They fill towards the
 gear and turn white just before the car shifts up. The bars along the sides are
 the pedals: brake on the left and throttle on the right.
 
+Open http://localhost:5173/hud-test.html to try the display with sliders.
+
 ## Sound
 
 The engine sound has no recordings. It is a few tones and some noise, and the
