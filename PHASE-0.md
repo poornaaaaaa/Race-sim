@@ -107,11 +107,11 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
 ## Phase 0 is finished when
 
 - [ ] Every box above is ticked
-- [ ] `npm run build` succeeds
-- [ ] The README says what the project is, how to run it, the controls, and has
+- [x] `npm run build` succeeds
+- [x] The README says what the project is, how to run it, the controls, and has
       a short GIF
 - [ ] I can explain the loop and `stepCar` without looking at the code
-- [ ] The final commit is tagged `phase-0`
+- [x] The final commit is tagged `phase-0`
 
 ## Not in Phase 0
 
