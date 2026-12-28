@@ -67,9 +67,10 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
   `{ throttle, brake, steer }`. Throttle and brake are 0..1, steer is -1..1.
   Left and right together should cancel out.
 - **Done when:**
-  - [ ] WASD and arrow keys both work, and values print correctly
-  - [ ] Throttle and steering work at the same time
-  - [ ] No key gets stuck after switching windows while holding it
+  - [x] WASD and arrow keys both work, and values print correctly
+  - [x] Throttle and steering work at the same time
+  - [x] No key gets stuck after switching windows while holding it
+        (tested with a simulated focus loss)
 
 ## Step 4: A drivable box
 
