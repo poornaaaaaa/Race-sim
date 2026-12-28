@@ -219,8 +219,8 @@ latest **LTS** version from blender.org.
   so the display does not shake as they change.
 - **Done when:**
   - [ ] I can read speed and gear without looking away from the road
-  - [ ] It works at 1280 x 720 and on a very wide screen
-  - [ ] Once Phase 1 Step 6 is in, gear and RPM show real values
+  - [x] It works at 1280 x 720 and on a very wide screen
+  - [x] Once Phase 1 Step 6 is in, gear and RPM show real values
 - **Later:** the mini-map, after Phase 2 Step 4. It draws the centre line and
   the car's position, so it is a small addition.
 

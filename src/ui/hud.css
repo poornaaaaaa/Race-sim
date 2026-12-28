@@ -1,0 +1,115 @@
+/* The race display. Every size is in em, so changing one font-size scales all of
+   it. The colours are the ones in STYLE.md. */
+.hud {
+  --night: 3 4 12;
+  --floodlight: #f4f8ff;
+  --water: #19c8ff;
+  --city: #ff4fa0;
+
+  position: fixed;
+  bottom: 1.25em;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  width: 27em;
+  padding: 0.75em 0 0.65em;
+  box-sizing: border-box;
+  color: var(--floodlight);
+  /* Follows the height, so a very wide screen does not make it huge. */
+  font: 500 clamp(12px, 2.1vh, 24px) / 1 system-ui, sans-serif;
+  pointer-events: none;
+}
+.hud[hidden] {
+  display: none;
+}
+
+/* The dark plate has the shape of a road that runs away from you. */
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(var(--night) / 74%);
+  clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
+}
+
+.hud-top {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+}
+.hud-lights {
+  display: flex;
+  gap: 0.28em;
+}
+/* The right side is a mirror image, so both sides fill towards the gear. */
+.hud-lights.city {
+  flex-direction: row-reverse;
+}
+.hud-lights i {
+  width: 0.82em;
+  height: 0.62em;
+  background: rgb(255 255 255 / 13%);
+  transform: skewX(-24deg);
+}
+.hud-lights.city i {
+  transform: skewX(24deg);
+}
+.hud-lights.water i.on {
+  background: var(--water);
+}
+.hud-lights.city i.on {
+  background: var(--city);
+}
+.hud.shift .hud-lights i.on {
+  background: var(--floodlight);
+  box-shadow: 0 0 0.7em rgb(244 248 255 / 75%);
+}
+
+.hud svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(255 255 255 / 9%);
+  stroke-width: 2;
+  stroke-linejoin: bevel;
+}
+.hud svg .lit {
+  stroke: var(--floodlight);
+}
+.hud-gear {
+  height: 2.1em;
+}
+.hud-speed {
+  height: 4.1em;
+}
+
+.hud-main {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2.1em;
+  box-sizing: border-box;
+}
+/* Along the sloping sides of the plate. Upright and next to the speed, a pedal
+   looked like the digit 1. */
+.hud-pedal {
+  position: relative;
+  width: 0.7em;
+  background: rgb(255 255 255 / 13%);
+  transform: skewX(-14.5deg);
+}
+.hud-pedal:last-child {
+  transform: skewX(14.5deg);
+}
+.hud-pedal i {
+  position: absolute;
+  inset: 0;
+  background: var(--floodlight);
+  transform-origin: bottom;
+}
+.hud-unit {
+  font-size: 0.95em;
+}

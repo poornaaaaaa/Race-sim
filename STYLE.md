@@ -23,5 +23,18 @@ copy of a real place: names, layout, buildings and signs are all invented.
 
 ## Fonts
 
-One for numbers and one for text. They are chosen together with the HUD, in
-Phase 3 Step 7.
+- **Numbers:** our own, drawn as strips of light in `src/ui/digits.ts`. They are
+  all equally wide. There is no font file, so there is no licence to follow.
+- **Text:** the normal font of the player's system (`system-ui`). There is very
+  little text on screen.
+
+## The race display
+
+- It sits at the bottom in the middle, close to the car, on a dark plate in the
+  shape of a road.
+- Speed is the largest number. The gear sits where the shift lights meet.
+- The shift lights fill from the outside: cyan on the left and pink on the right.
+  Only when both sides are full does everything turn white.
+- The pedals follow the sloping sides of the plate. Upright bars next to the speed
+  look like the digit 1.
+- Lights that are off stay faintly visible, so that you can see how many are left.
