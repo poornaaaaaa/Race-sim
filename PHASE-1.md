@@ -101,7 +101,7 @@ real one.
   - Top speed settles near 76 m/s (274 km/h)
   - Full braking from 200 km/h stops in about 71 m
 - **Done when:**
-  - [ ] Tests pass, and acceleration fades as I go faster
+  - [x] Tests pass, and acceleration fades as I go faster
   - [ ] I doubled the mass, predicted the result, and was right about it
   - [ ] I can explain why the car has a top speed
 

@@ -8,7 +8,8 @@ export interface View {
   render: () => void;
 }
 
-const GROUND_SIZE = 2000; // metres
+// Reaching top speed takes well over 1 km, so leave plenty of room.
+const GROUND_SIZE = 10_000; // metres
 const GRID_SQUARE = 5; // metres, so the 5 m box is exactly one square long
 
 const CAMERA_DISTANCE = 10; // metres behind the box
