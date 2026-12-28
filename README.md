@@ -39,7 +39,7 @@ Then open the address it prints, usually http://localhost:5173.
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows |
 | L | Show or hide the light panel: night or day, sun, sky, exposure and glow |
-| G | Show or hide the graphics panel: quality, glow, tyre smoke and skid marks |
+| G | Show or hide the graphics panel: quality, glow, tyre smoke, skid marks and the ghost car |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
 | H | Show or hide the race display, the lap times and the mini-map |
@@ -71,9 +71,10 @@ starts when you move off. A new best lap turns cyan, and it is still there on yo
 next visit, unless the car or the track has changed. Laps driven with changed
 tuning sliders are not saved.
 
-"Gap" shows how many seconds you are behind (+, pink) or ahead of (−, cyan) your
-fastest lap at this place on the track. Watch where the number changes: that is
-where you win or lose time.
+**Ghost car:** once you have finished a lap, a see-through car drives your fastest
+one. "Gap" shows how many seconds you are behind it (+, pink) or ahead of it (−,
+cyan) at this place on the track. Watch where the number changes: that is where
+you win or lose time. The ghost disappears when it is very close to you.
 
 The mini-map is drawn from the track itself, so every new track has one. The
 bright part is what you have driven of this lap.

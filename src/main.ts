@@ -14,6 +14,7 @@ import { createLapSession } from "./lapSession";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
+import { addGhostCar } from "./render/ghostCar";
 import { createView } from "./render/scene";
 import { addTrack } from "./render/track";
 import { addTrackside, type Trackside } from "./render/trackside";
@@ -69,6 +70,7 @@ const cameraSettings = { ...cameraData }; // its sliders change this copy
 const view = createView(document.body, cameraSettings, isPractice);
 createCameraPanel(document.body, cameraSettings);
 const car = addCar(view.scene, params);
+const ghostCar = addGhostCar(view.scene, params);
 const tyreEffects = addTyreEffects(view.scene, params);
 
 let trackside: Trackside | undefined;
@@ -87,6 +89,7 @@ createLightPanel(document.body, structuredClone(lightData), (daylight) => {
 createGraphicsPanel(document.body, structuredClone(graphicsData), (graphics) => {
   view.setQuality(graphics);
   tyreEffects.show(graphics);
+  ghostCar.setVisible(graphics.ghost);
 });
 const sound = createSoundPlayer(soundData);
 const hud = createHud(document.body, params.shiftUpRpm);
@@ -137,6 +140,10 @@ function render(alpha: number, frameTime: number): void {
   );
   const ground = world && groundUnder(current, params, world);
   const forces = carForces(current, input, params, FIXED_DT, ground);
+
+  // The car is drawn a little behind the last physics step, so the ghost has to
+  // be drawn just as late.
+  ghostCar.place(lapSession?.ghost((1 - alpha) * FIXED_DT), { x, z });
 
   car.place(x, z, heading, wheelAngle);
   car.roll(forces.forwardSpeed, frameTime);

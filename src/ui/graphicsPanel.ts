@@ -8,6 +8,7 @@ export interface Graphics {
   glow: boolean;
   smoke: boolean;
   skidMarks: boolean;
+  ghost: boolean;
 }
 
 /** What src/data/graphics.json holds. */
@@ -20,6 +21,7 @@ const EFFECTS = [
   { effect: "glow", label: "glow" },
   { effect: "smoke", label: "tyre smoke" },
   { effect: "skidMarks", label: "skid marks" },
+  { effect: "ghost", label: "ghost car" },
 ] as const;
 
 /**

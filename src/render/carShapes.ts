@@ -158,6 +158,24 @@ export function createWheel(width: number): {
   };
 }
 
+/** The whole car as one shape, for a car that has only one colour. */
+export function createWholeCar(axles: {
+  frontAxleDistance: number;
+  rearAxleDistance: number;
+}): THREE.BufferGeometry {
+  const wheelsAt = (z: number, size: { width: number; offset: number }) =>
+    [1, -1].flatMap((side) =>
+      Object.values(createWheel(size.width)).map((part) =>
+        part.translate(side * size.offset, WHEEL_RADIUS, z),
+      ),
+    );
+  return merge([
+    ...Object.values(createBody(axles)),
+    ...wheelsAt(axles.frontAxleDistance, FRONT_WHEEL),
+    ...wheelsAt(-axles.rearAxleDistance, REAR_WHEEL),
+  ]);
+}
+
 /** Joins shapes, so that everything with one material is one draw call. */
 function merge(shapes: THREE.BufferGeometry[]): THREE.BufferGeometry {
   // Some shapes share corners between triangles and some do not. They can only

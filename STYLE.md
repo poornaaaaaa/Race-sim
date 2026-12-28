@@ -49,6 +49,7 @@ copy of a real place: names, layout, buildings and signs are all invented.
 - **Pink needs more light than cyan** to look equally bright.
 - **By day** there is almost no glow. The sun would cover half the screen.
 - **Smoke is grey and thin.** You must always see the road through it.
+- **The ghost car is cyan**, see-through and without a shadow. It never glows.
 - **Skid marks stay** until newer ones need their place.
 
 ## Fonts

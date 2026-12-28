@@ -4,6 +4,7 @@ import car from "../data/cars/car01.json";
 import {
   createBody,
   createWheel,
+  createWholeCar,
   FRONT_WHEEL,
   REAR_WHEEL,
   WHEEL_RADIUS,
@@ -44,6 +45,13 @@ describe("the shape of the car", () => {
       const { min, max } = sizeOf(shape);
       expect(max.x).toBeCloseTo(-min.x, 5);
     }
+  });
+
+  it("puts all wheels on the ground when it is one shape", () => {
+    const { min, max } = sizeOf(createWholeCar(car));
+    expect(min.y).toBeCloseTo(0, 3);
+    expect(max.x - min.x).toBeCloseTo(car.width, 1);
+    expect(max.z).toBeCloseTo(sizeOf(body.carbon).max.z, 1);
   });
 
   it("stays far below 50 000 triangles", () => {
