@@ -1,6 +1,6 @@
 import type { CarParams, CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
-import type { CarForces } from "../sim/forces";
+import { GRAVITY, type CarForces } from "../sim/forces";
 import { createRateMeter } from "./rate";
 import { addTyreGraph } from "./tyreGraph";
 import { toDegrees, toKmh } from "./units";
@@ -56,6 +56,7 @@ export function createDebugPanel(
     lastRefresh = now;
 
     const speed = Math.hypot(state.vx, state.vz);
+    const sidewaysG = forces.left / params.mass / GRAVITY;
 
     // These are the raw physics values, not the blended ones used for drawing.
     text.textContent = [
@@ -68,6 +69,10 @@ export function createDebugPanel(
       `brake     ${format(input.brake, 2)}`,
       `steer     ${format(input.steer, 2)}`,
       `wheels    ${format(toDegrees(state.wheelAngle), 1)}°`,
+      `slip      front ${format(toDegrees(forces.front.slip), 1)}°`,
+      `          rear  ${format(toDegrees(forces.rear.slip), 1)}°`,
+      `yaw rate  ${format(toDegrees(state.yawRate), 0)}°/s`,
+      `sideways  ${format(sidewaysG, 2)} g`,
       `engine    ${format(forces.engine, 0)} N`,
       `air drag  ${format(-forces.drag, 0)} N`,
       `total     ${format(forces.forward, 0)} N forward`,
