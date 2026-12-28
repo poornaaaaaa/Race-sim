@@ -38,7 +38,8 @@ Then open the address it prints, usually http://localhost:5173.
 | R | Back to the start |
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel and the tuning sliders |
-| L | Show or hide the light panel: time of day, sun, sky and exposure |
+| L | Show or hide the light panel: night or day, sun, sky and exposure |
+| M | Sound off and on. It starts at the first key or click |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
 ## Tracks
@@ -50,6 +51,12 @@ water. Add `/?track=track01` to the address for the short test loop.
 points, and the road changes as you drag. Corners that are too tight turn red.
 Put an exported file in `src/data/tracks/`, and the game finds it by its file
 name.
+
+## Sound
+
+The engine sound has no recordings. It is a few tones and some noise, and the
+main note follows the real RPM. Open http://localhost:5173/sound-test.html to
+change it with sliders.
 
 ## Tuning the car
 
