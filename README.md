@@ -35,15 +35,30 @@ Then open the address it prints, usually http://localhost:5173.
 | W or Up | Accelerate |
 | S or Down | Brake. Hold it when stopped to drive backwards |
 | A, D or Left, Right | Steer |
-| R | Back to the start. The best lap stays |
+| Esc | Open the menu, or go on driving. The game waits while it is open |
+| R | Back to the start, or to the grid of the same race. The best lap stays |
 | C | Switch between the chase and top-down cameras |
-| Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows |
+| Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows. On a track they start hidden |
 | L | Show or hide the light panel: night or day, sun, sky, exposure and glow |
 | G | Show or hide the graphics panel: quality, glow, tyre smoke, skid marks and the ghost car |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
-| H | Show or hide the race display, the lap times and the mini-map |
+| H | Show or hide the race display, the lap times, the race order and the mini-map |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
+
+## Racing
+
+The game opens with a menu. Choose the number of laps and how fast the rivals are,
+and press **Start race**. You start last. Five red lights come on one by one, and
+the race starts when they all go out. The wait is different every time. **Drive
+alone** gives you the empty track, with your ghost car.
+
+The five rivals have the same car as you, with the same physics: they only use the
+pedals and the steering wheel. They know how fast each corner can be driven, brake
+in time for it, and move over to pass. Cars that touch push each other.
+
+At the top left you see the order and how many seconds each car is behind the
+leader. The names, colours and speeds are in `src/data/race.json`.
 
 ## Tracks
 

@@ -31,13 +31,16 @@ export interface DebugPanel {
 
 /**
  * Adds the debug panel to the page, with the tuning sliders on the other side.
- * The sliders change params. The backtick key shows and hides both.
+ * The sliders change params. The backtick key shows and hides both. isOpen says
+ * whether they start visible.
  */
 export function createDebugPanel(
   container: HTMLElement,
   params: CarParams,
+  isOpen: boolean,
 ): DebugPanel {
   const overlay = document.createElement("div");
+  overlay.hidden = !isOpen;
   container.appendChild(overlay);
 
   const panel = document.createElement("div");

@@ -41,6 +41,9 @@ copy of a real place: names, layout, buildings and signs are all invented.
   tips of the front wing.
 - **A cyan ring with gaps** on every tyre shows that the wheels turn.
 - Number 58, and Saltlight on the rear wing. Both are invented.
+- **The rivals** have the same shape in one clear colour each: yellow, blue, green,
+  white and purple. None is red or cyan, so you never mix them up with your own car
+  or the ghost. Their names are invented.
 
 ## Effects
 
@@ -72,4 +75,9 @@ copy of a real place: names, layout, buildings and signs are all invented.
   Cyan means faster and pink means slower. The + or − says the same without colour.
 - The mini-map has no plate. Its dark edge keeps it readable, and the dot has the
   colour of the car.
+- The race order sits at the top left. The strip before a name has the colour of the
+  car and of its dot on the mini-map. Your own row is bold.
+- The menu and the results use the same dark plate, as tall as the window. The road
+  stays in view beside it. Only the main button has the colour of your car.
+- Red is only for the start lights and the brake lights.
 - Lights that are off stay faintly visible, so that you can see how many are left.

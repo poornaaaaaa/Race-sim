@@ -1,0 +1,158 @@
+/* The start menu and the results. The game stays visible beside the plate. */
+.menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(33em, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: none;
+  color: #f4f8ff;
+  user-select: none; /* a double click must not mark words */
+  font: 500 clamp(13px, 2.3vh, 24px) / 1.3 system-ui, sans-serif;
+}
+.menu::backdrop {
+  background: none;
+}
+/* The race display is a road that runs away from you. This is its left edge. */
+.menu-plate {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 100%;
+  padding: 1.5em 6.5em 1.5em 2.4em;
+  box-sizing: border-box;
+  background: rgb(3 4 12 / 84%);
+  clip-path: polygon(0 0, calc(100% - 5em) 0, 100% 100%, 0 100%);
+}
+.menu svg {
+  height: 8.5em;
+  margin: 0 0 1em -0.4em;
+  overflow: visible;
+  fill: none;
+  stroke-linejoin: round;
+}
+.menu .glow {
+  stroke: rgb(25 200 255 / 30%);
+  stroke-width: 9;
+  filter: blur(4px);
+}
+.menu .strip {
+  stroke: #19c8ff;
+  stroke-width: 2.5;
+}
+.menu h1 {
+  margin: 0;
+  font-size: 1.9em;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.menu p {
+  margin: 0.4em 0 0;
+}
+.menu form {
+  display: grid;
+  gap: 1.1em;
+  margin-top: 1.5em;
+}
+.menu fieldset {
+  display: flex;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.menu legend {
+  float: left; /* a legend ignores flex, so it could not stand in the row */
+  width: 4.2em;
+  padding: 0;
+  line-height: 2.1;
+}
+.menu label {
+  position: relative;
+  cursor: pointer;
+}
+.menu input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0; /* still there for the keyboard and for screen readers */
+  cursor: pointer;
+}
+.menu label span {
+  display: block;
+  min-width: 1.6em;
+  padding: 0.4em 0.75em;
+  background: rgb(255 255 255 / 11%);
+  text-align: center;
+  clip-path: polygon(0.4em 0, 100% 0, calc(100% - 0.4em) 100%, 0 100%);
+}
+.menu label:hover span {
+  background: rgb(255 255 255 / 20%);
+}
+.menu input:checked + span {
+  background: #f4f8ff;
+  color: #03040c;
+}
+/* The clip-path would cut an outline off, so the focus is a line below. */
+.menu input:focus-visible + span {
+  box-shadow: inset 0 -0.22em #19c8ff;
+}
+.menu-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 0.6em;
+}
+.menu button {
+  padding: 0.6em 1.2em;
+  border: 0;
+  background: rgb(255 255 255 / 14%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.menu button.main {
+  background: #ff5a3c; /* the colour of the player's car */
+  color: #03040c;
+  font-weight: 800;
+}
+.menu button:hover {
+  filter: brightness(1.2);
+}
+.menu button:focus-visible {
+  outline: 3px solid #19c8ff;
+  outline-offset: 2px;
+}
+.menu .menu-help {
+  max-width: 22em;
+  margin-top: 1.6em;
+  color: #a9b0c9;
+}
+.results ol {
+  display: grid;
+  gap: 0.7em;
+  width: 17em;
+  margin: 1.3em 0;
+  padding: 0;
+  list-style: none;
+}
+.results li {
+  display: grid;
+  grid-template-columns: 0.8em 0.3em 1fr auto;
+  align-items: center;
+  gap: 0.7em;
+}
+.results b {
+  font-weight: inherit;
+  text-align: right;
+}
+.results time {
+  font-variant-numeric: tabular-nums; /* equally wide digits */
+}

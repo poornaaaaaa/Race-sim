@@ -8,6 +8,8 @@ import {
 export interface SoundPlayer {
   update: (input: SoundInput) => void;
   toggleMute: () => void;
+  /** Silent while the game waits, or one long note would be left. */
+  setPaused: (isPaused: boolean) => void;
 }
 
 /**
@@ -18,6 +20,7 @@ export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
   let context: AudioContext | undefined;
   let engine: EngineSound | undefined;
   let isMuted = false;
+  let isPaused = false;
 
   function start(): void {
     if (context) {
@@ -27,7 +30,7 @@ export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
     }
     context = new AudioContext();
     engine = createEngineSound(context, settings);
-    engine.setMuted(isMuted);
+    engine.setMuted(isMuted || isPaused);
   }
   window.addEventListener("keydown", start);
   window.addEventListener("pointerdown", start);
@@ -42,7 +45,11 @@ export function createSoundPlayer(settings: SoundSettings): SoundPlayer {
     update: (input) => engine?.update(input),
     toggleMute: () => {
       isMuted = !isMuted;
-      engine?.setMuted(isMuted);
+      engine?.setMuted(isMuted || isPaused);
+    },
+    setPaused: (value) => {
+      isPaused = value;
+      engine?.setMuted(isMuted || isPaused);
     },
   };
 }
