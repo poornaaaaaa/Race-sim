@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { Sky } from "three/addons/objects/Sky.js";
+import { createNightSky, NIGHT_HORIZON } from "./nightSky";
 import { sunDirection } from "./sun";
 
 /** How one time of day looks. Loaded from src/data/light.json. */
 export interface Daylight {
+  isNight: boolean; // floodlights take the place of the sun
   sunHeight: number; // degrees above the horizon
   sunCompass: number; // degrees clockwise from north
   sunStrength: number;
@@ -23,14 +25,23 @@ const ORANGE = new THREE.Color("#ff8a3c");
 const SHADOW_DISTANCE = 80; // metres
 const SHADOW_PIXELS = 4096;
 
-/**
- * Adds a sky and a sun that casts shadows. Returns a function that changes the
- * time of day.
- */
+// At night, everything far away fades into the glow at the horizon.
+const NIGHT_FOG = new THREE.Fog(NIGHT_HORIZON, 150, 900); // metres
+
+// Drawn before everything else, because the skies are behind everything.
+const SKY_ORDER = -2;
+
+export interface DaylightControls {
+  set: (daylight: Daylight) => void;
+  /** Keeps the night sky around the camera. Call it before drawing. */
+  follow: (camera: THREE.Vector3) => void;
+}
+
+/** Adds a sky and a sun that casts shadows. */
 export function addDaylight(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
-): (daylight: Daylight) => void {
+): DaylightControls {
   // Real light has a far wider range than a screen. Tone mapping squeezes it in,
   // so that bright places fade towards white instead of being cut off.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -38,6 +49,7 @@ export function addDaylight(
 
   const sky = new Sky();
   sky.scale.setScalar(SKY_SIZE);
+  sky.renderOrder = SKY_ORDER;
   scene.add(sky);
 
   const sun = new SunLight();
@@ -53,10 +65,17 @@ export function addDaylight(
   skyCopy.material = sky.material;
   skyCopy.scale.copy(sky.scale);
   skyOnly.add(skyCopy);
+
+  const nightSky = createNightSky();
+  for (const part of nightSky.children) part.renderOrder = SKY_ORDER;
+  scene.add(nightSky);
+  const nightOnly = new THREE.Scene();
+  nightOnly.add(createNightSky(), createCeilingLights());
+
   const generator = new THREE.PMREMGenerator(renderer);
   let environment: THREE.WebGLRenderTarget | undefined;
 
-  return (daylight) => {
+  function set(daylight: Daylight): void {
     const { x, y, z } = sunDirection(daylight.sunHeight, daylight.sunCompass);
     renderer.toneMappingExposure = daylight.exposure;
 
@@ -72,11 +91,34 @@ export function addDaylight(
     // light, so it would count twice and leave bright spots.
     showSunDisc.value = 0;
     const previous = environment;
-    environment = generator.fromScene(skyOnly);
+    environment = daylight.isNight
+      ? generator.fromScene(nightOnly, 0, 0.1, 2000)
+      : generator.fromScene(skyOnly);
     showSunDisc.value = 1;
+
+    sky.visible = !daylight.isNight;
+    nightSky.visible = daylight.isNight;
+    scene.fog = daylight.isNight ? NIGHT_FOG : null;
 
     scene.environment = environment.texture;
     scene.environmentIntensity = daylight.skyStrength;
     previous?.dispose(); // graphics memory is not freed automatically
-  };
+  }
+
+  return { set, follow: (camera) => nightSky.position.copy(camera) };
+}
+
+/** Bright panels overhead. Only seen as reflections of floodlights in the car. */
+function createCeilingLights(): THREE.Group {
+  const lights = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial({ fog: false });
+  material.color.set("#e8f0ff").multiplyScalar(12); // brighter than white
+  for (const x of [-9, 9]) {
+    for (const z of [-30, -10, 10, 30]) {
+      const light = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 5), material);
+      light.position.set(x, 12, z);
+      lights.add(light);
+    }
+  }
+  return lights;
 }

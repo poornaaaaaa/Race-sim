@@ -7,7 +7,10 @@ export interface LightFile {
   times: Record<string, Daylight>;
 }
 
-const SLIDERS: (SliderRange & { setting: keyof Daylight })[] = [
+// At night, "sun" means the floodlights.
+type LightSetting = Exclude<keyof Daylight, "isNight">; // that is not a number
+
+const SLIDERS: (SliderRange & { setting: LightSetting })[] = [
   { setting: "sunHeight", label: "sun height (°)", min: 0, max: 90, step: 1 },
   { setting: "sunCompass", label: "sun compass (°)", min: 0, max: 360, step: 5 },
   { setting: "sunStrength", label: "sun strength", min: 0, max: 10, step: 0.1 },

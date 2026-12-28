@@ -9,6 +9,7 @@ const ROAD_HEIGHT = 0.05;
 const KERB_HEIGHT = 0.06;
 const LINE_HEIGHT = 0.07;
 
+const GRASS_COLOUR = "#39633a";
 const LINE_LENGTH = 0.5; // metres, along the road
 const EDGE_LINE_WIDTH = 0.15; // metres
 const BARRIER_HEIGHT = 1; // metres
@@ -19,8 +20,8 @@ export function addTrack(scene: THREE.Scene, track: Track): void {
   const edge = roadWidth / 2;
   const barrier = barrierOffset(track.data);
 
-  addStrip(scene, makeStrip(track, barrier, edge, GRASS_HEIGHT), "#5f8a4e");
-  addStrip(scene, makeStrip(track, -edge, -barrier, GRASS_HEIGHT), "#5f8a4e");
+  addStrip(scene, makeStrip(track, barrier, edge, GRASS_HEIGHT), GRASS_COLOUR);
+  addStrip(scene, makeStrip(track, -edge, -barrier, GRASS_HEIGHT), GRASS_COLOUR);
   addStrip(scene, makeStrip(track, edge, -edge, ROAD_HEIGHT), "#3c3f44");
 
   for (const side of [1, -1]) {

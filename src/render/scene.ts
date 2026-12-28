@@ -15,13 +15,16 @@ export interface View {
 
 // Reaching top speed takes well over 1 km, so leave plenty of room.
 const GROUND_SIZE = 10_000; // metres
+const GROUND_BY_DAY = "#4a5a4a";
+const GROUND_BY_NIGHT = "#0c0e18"; // the floodlights do not reach it
 const GRID_SQUARE = 5; // metres, so the 5 m car is exactly one square long
 
 const CHASE_DISTANCE = 10; // metres behind the car
 const CHASE_HEIGHT = 4; // metres above the ground
 const TOP_DOWN_HEIGHT = 40; // metres above the ground
 
-export function createView(container: HTMLElement): View {
+/** The grid shows speed and position in a place with nothing else to see. */
+export function createView(container: HTMLElement, hasGrid: boolean): View {
   const scene = new THREE.Scene();
 
   // Field of view in degrees, aspect ratio, then the nearest and farthest
@@ -32,8 +35,14 @@ export function createView(container: HTMLElement): View {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);
 
-  addGround(scene);
-  const setDaylight = addDaylight(scene, renderer);
+  const groundMaterial = addGround(scene);
+  if (hasGrid) addGrid(scene);
+  const daylight = addDaylight(scene, renderer);
+
+  function setDaylight(settings: Daylight): void {
+    daylight.set(settings);
+    groundMaterial.color.set(settings.isNight ? GROUND_BY_NIGHT : GROUND_BY_DAY);
+  }
 
   let isTopDown = false;
 
@@ -62,6 +71,7 @@ export function createView(container: HTMLElement): View {
   }
 
   function render(): void {
+    daylight.follow(camera.position);
     renderer.render(scene, camera);
   }
 
@@ -85,16 +95,26 @@ export function createView(container: HTMLElement): View {
   return { scene, follow, toggleCamera, setDaylight, render };
 }
 
-function addGround(scene: THREE.Scene): void {
+function addGround(scene: THREE.Scene): THREE.MeshStandardMaterial {
+  // Nothing is ever below the ground, so draw it first (just after the sky) and
+  // let everything else cover it. Water and grass then never flicker with it.
+  const material = new THREE.MeshStandardMaterial({
+    color: GROUND_BY_DAY,
+    depthWrite: false,
+  });
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
-    new THREE.MeshStandardMaterial({ color: "#4a5a4a" }),
+    material,
   );
+  ground.renderOrder = -1;
   // A plane is created standing upright, so tip it back to lie flat.
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
+  return material;
+}
 
+function addGrid(scene: THREE.Scene): void {
   const grid = new THREE.GridHelper(
     GROUND_SIZE,
     GROUND_SIZE / GRID_SQUARE,

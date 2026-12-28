@@ -1,7 +1,8 @@
 {
-  "chosen": "morning",
+  "chosen": "night",
   "times": {
     "morning": {
+      "isNight": false,
       "sunHeight": 20,
       "sunCompass": 110,
       "sunStrength": 4,
@@ -11,6 +12,7 @@
       "exposure": 0.5
     },
     "midday": {
+      "isNight": false,
       "sunHeight": 60,
       "sunCompass": 180,
       "sunStrength": 4,
@@ -20,6 +22,7 @@
       "exposure": 0.5
     },
     "evening": {
+      "isNight": false,
       "sunHeight": 7,
       "sunCompass": 300,
       "sunStrength": 4,
@@ -27,6 +30,16 @@
       "skyStrength": 0.6,
       "haze": 6,
       "exposure": 0.8
+    },
+    "night": {
+      "isNight": true,
+      "sunHeight": 65,
+      "sunCompass": 140,
+      "sunStrength": 1.8,
+      "sunWarmth": 0,
+      "skyStrength": 0.7,
+      "haze": 2,
+      "exposure": 0.9
     }
   }
 }

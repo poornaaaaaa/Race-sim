@@ -7,6 +7,7 @@ import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
 import { createView } from "./render/scene";
 import { addTrack } from "./render/track";
+import { addTrackside, type Trackside } from "./render/trackside";
 import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
@@ -30,13 +31,26 @@ let previous = start;
 let current = start;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
-const view = createView(document.body);
+const view = createView(document.body, isPractice);
 const car = addCar(view.scene, params);
-if (isPractice) addCones(view.scene, practiceArea);
-else addTrack(view.scene, track);
-const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
+
+let trackside: Trackside | undefined;
+if (isPractice) {
+  addCones(view.scene, practiceArea);
+} else {
+  addTrack(view.scene, track);
+  trackside = addTrackside(view.scene, track);
+}
+
+createLightPanel(document.body, structuredClone(lightData), (daylight) => {
+  view.setDaylight(daylight);
+  trackside?.setNight(daylight.isNight);
+});
+const readInput = createKeyboard({
+  KeyR: reset,
+  KeyC: view.toggleCamera,
+});
 const debug = createDebugPanel(document.body, params);
-createLightPanel(document.body, structuredClone(lightData), view.setDaylight);
 
 function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.

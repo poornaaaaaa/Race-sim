@@ -290,8 +290,8 @@ Needs Phase 2 Step 4.
 
 ## Not in Phase 3
 
-Delta time and lap timing (Phase 4), driver animation, damage, rain, night
-racing, replays with TV cameras, menus beyond a start screen.
+Delta time and lap timing (Phase 4), driver animation, damage, rain,
+replays with TV cameras, menus beyond a start screen.
 
 ## Ideas for later
 
