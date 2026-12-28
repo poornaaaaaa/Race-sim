@@ -200,8 +200,8 @@ This is the hardest step and the most important one. Take several sessions.
   - Steers the wrong way: the steer input was flipped twice, or not at all
   - Shakes when parked: the minimum speed is missing
 - **Done when:**
-  - [ ] Tests pass, and the car runs wide if I enter a corner too fast
-  - [ ] In a fast corner, the travel line and the car's nose point differently
+  - [x] Tests pass, and the car runs wide if I enter a corner too fast
+  - [x] In a fast corner, the travel line and the car's nose point differently
   - [ ] I set the rear grip below the front grip, predicted the result, saw it,
         and put it back
   - [ ] I can explain **understeer** and **oversteer** using the two slip angles

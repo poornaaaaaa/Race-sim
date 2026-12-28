@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import type { CarForces } from "../sim/forces";
+import { FRONT_COLOUR, REAR_COLOUR } from "../ui/colours";
+import { createArrow, type Arrow } from "./arrow";
 
 // Only for looks, in metres. The physics does not use any of these. The body is
 // narrow so that it does not hide the front wheels from the chase camera.
@@ -8,9 +11,16 @@ const WHEEL_RADIUS = 0.33;
 const WHEEL_WIDTH = 0.3;
 const WHEEL_OFFSET = 0.9; // from the middle of the car to the middle of a wheel
 
+// Above the body, so the car never hides them.
+const ARROW_HEIGHT = 0.9; // metres
+const NEWTONS_PER_METRE = 1500; // of arrow: full front grip is about 3.4 m
+const TRAVEL_SECONDS = 0.3; // the line reaches where the car will be by then
+
 export interface CarModel {
   /** Positive wheelAngle points the front wheels left, like in the sim. */
   place: (x: number, z: number, heading: number, wheelAngle: number) => void;
+  /** Draws each axle's sideways force and the direction the car travels in. */
+  showForces: (forces: CarForces) => void;
 }
 
 /** Adds a box with four wheels, with the axles where the physics has them. */
@@ -54,6 +64,41 @@ export function addCar(
   addWheel(WHEEL_OFFSET, -axles.rearAxleDistance);
   addWheel(-WHEEL_OFFSET, -axles.rearAxleDistance);
 
+  const frontArrow = addArrow(FRONT_COLOUR, axles.frontAxleDistance);
+  const rearArrow = addArrow(REAR_COLOUR, -axles.rearAxleDistance);
+
+  function addArrow(colour: string, z: number): Arrow {
+    const arrow = createArrow(colour);
+    arrow.object.position.set(0, ARROW_HEIGHT, z);
+    car.add(arrow.object);
+    return arrow;
+  }
+
+  // One metre long and starting at its own origin, so that stretching it makes
+  // it grow forwards only.
+  const travelGeometry = new THREE.BoxGeometry(0.08, 0.04, 1);
+  travelGeometry.translate(0, 0, 0.5);
+  const travelLine = new THREE.Mesh(
+    travelGeometry,
+    new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+  );
+  travelLine.position.y = ARROW_HEIGHT;
+  car.add(travelLine);
+
+  function showForces(forces: CarForces): void {
+    // In the car's own directions +X is left, which is also what a positive
+    // force means. The front force acts across the wheels, so it turns with them.
+    const wheelAngle = frontWheels[0].rotation.y;
+    frontArrow.set(forces.front.sideways / NEWTONS_PER_METRE, wheelAngle);
+    rearArrow.set(forces.rear.sideways / NEWTONS_PER_METRE, 0);
+
+    const { forwardSpeed, leftSpeed } = forces;
+    const length = Math.hypot(forwardSpeed, leftSpeed) * TRAVEL_SECONDS;
+    travelLine.visible = length > 0.1; // a car standing still goes nowhere
+    travelLine.scale.z = length;
+    travelLine.rotation.y = Math.atan2(leftSpeed, forwardSpeed);
+  }
+
   function place(
     x: number,
     z: number,
@@ -66,5 +111,5 @@ export function addCar(
     for (const wheel of frontWheels) wheel.rotation.y = wheelAngle;
   }
 
-  return { place };
+  return { place, showForces };
 }

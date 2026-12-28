@@ -41,6 +41,7 @@ function render(alpha: number): void {
   const forces = carForces(current, input, carParams, FIXED_DT);
 
   car.place(x, z, heading, wheelAngle);
+  car.showForces(forces);
 
   // The camera uses the same blended values as the car. Following the raw
   // physics state instead would make the car shake on screen.

@@ -1,6 +1,7 @@
 import type { CarParams } from "../sim/car";
 import { restingLoads } from "../sim/forces";
 import { sidewaysForce } from "../sim/tyre";
+import { FRONT_COLOUR, REAR_COLOUR } from "./colours";
 import { toDegrees } from "./units";
 
 // Size and space around the plot, in CSS pixels.
@@ -36,8 +37,8 @@ export function addTyreGraph(container: HTMLElement, params: CarParams): void {
 
   const loads = restingLoads(params);
   const curves = [
-    sampleCurve("front", "#338ced", params.frontGrip, loads.front, params),
-    sampleCurve("rear", "#e76624", params.rearGrip, loads.rear, params),
+    sampleCurve("front", FRONT_COLOUR, params.frontGrip, loads.front, params),
+    sampleCurve("rear", REAR_COLOUR, params.rearGrip, loads.rear, params),
   ];
 
   // Leave some room above the highest peak, up to a whole kilonewton.
