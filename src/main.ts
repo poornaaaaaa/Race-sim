@@ -4,17 +4,21 @@ import { startLoop } from "./loop";
 import { addBox } from "./render/box";
 import { createView } from "./render/scene";
 import { stepCar, type CarState } from "./sim/car";
+import type { DriverInput } from "./sim/driverInput";
 import { lerp } from "./sim/math";
+import { createDebugPanel } from "./ui/debug";
 
 const START: CarState = { x: 0, z: 0, heading: 0, speed: 0 };
 
 // The two latest physics states. render() draws the car between them.
 let previous = START;
 let current = START;
+let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 const view = createView(document.body);
 const box = addBox(view.scene);
 const readInput = createKeyboard(reset);
+const debug = createDebugPanel(document.body);
 
 function reset(): void {
   // Both, or the box would be drawn sliding back to the start for one step.
@@ -24,7 +28,9 @@ function reset(): void {
 
 function step(dt: number): void {
   previous = current;
-  current = stepCar(current, readInput(), carParams, dt);
+  input = readInput();
+  current = stepCar(current, input, carParams, dt);
+  debug.countStep();
 }
 
 function render(alpha: number): void {
@@ -40,6 +46,7 @@ function render(alpha: number): void {
   // physics state instead would make the box shake on screen.
   view.follow(x, z, heading);
   view.render();
+  debug.update(current, input);
 }
 
 startLoop(step, render);

@@ -101,8 +101,8 @@ any frame rate. No tyres, no real car physics, no nice graphics yet.
 - **Shows:** FPS, physics steps per second, speed, heading in degrees,
   position, and the current throttle, brake and steer values.
 - **Done when:**
-  - [ ] Physics steps stay near 120 per second with and without the 30 fps cap
-  - [ ] Every number changes the way I expect while driving
+  - [x] Physics steps stay near 120 per second with and without the 30 fps cap
+  - [x] Every number changes the way I expect while driving
 
 ## Phase 0 is finished when
 
