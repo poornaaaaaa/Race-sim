@@ -8,6 +8,7 @@
     "hard": { "cornering": 11.5, "braking": 9.5 }
   },
   "lightsOut": { "min": 0.6, "max": 2.6 },
+  "slipstream": { "most": 0.4, "reach": 45, "halfWidth": 2.2 },
   "player": { "name": "You", "number": "58", "colour": "#ff5a3c" },
   "drivers": [
     { "name": "Quill", "number": "7", "colour": "#ffc933", "skill": 1.05, "lane": -1 },

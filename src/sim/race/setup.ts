@@ -1,6 +1,7 @@
 import type { CarParams } from "../car";
 import type { World } from "../world";
 import type { RaceRules } from "./race";
+import type { SlipstreamParams } from "./slipstream";
 import { planSpeeds, type Limits } from "./speedPlan";
 
 /** One computer driver, as written in src/data/race.json. */
@@ -21,6 +22,7 @@ export function createRules(
   player: CarParams,
   laps: number,
   lightsOut: number,
+  slipstream: SlipstreamParams,
 ): RaceRules {
   const styleOf = ({ skill, lane }: DriverData) => {
     const own = {
@@ -41,5 +43,5 @@ export function createRules(
   // The computer needs a style for the player's car too, for after the finish.
   const style = styleOf({ skill: 1, lane: 0 });
   const entrants = [...rivals, { params: player, style, isPlayer: true }];
-  return { world, entrants, laps, lightsOut };
+  return { world, entrants, laps, lightsOut, slipstream };
 }

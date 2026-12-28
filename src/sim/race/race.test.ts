@@ -27,8 +27,17 @@ function rulesFor(
 ): RaceRules {
   const world = { track: buildTrack(data), ...worldData };
   const limits = raceData.levels[level];
-  const { drivers } = raceData;
-  return createRules(world, carParams, drivers, limits, carParams, laps, 1);
+  const { drivers, slipstream } = raceData;
+  return createRules(
+    world,
+    carParams,
+    drivers,
+    limits,
+    carParams,
+    laps,
+    1,
+    slipstream,
+  );
 }
 
 /** Runs a race until everybody except the player has finished. */
@@ -110,6 +119,16 @@ describe("the race", () => {
     now.racers.forEach(({ finish }, i) => {
       if (i !== PLAYER) expect(finish).toBeDefined();
     });
+  });
+
+  it("lets cars drive in the slipstream of others", () => {
+    const strongest = { ofAll: 0 };
+    run(rulesFor(harbour, "medium"), ({ racers }) => {
+      const shelters = racers.map(({ shelter }) => shelter);
+      strongest.ofAll = Math.max(strongest.ofAll, ...shelters);
+    });
+    expect(strongest.ofAll).toBeGreaterThan(0.1);
+    expect(strongest.ofAll).toBeLessThanOrEqual(raceData.slipstream.most);
   });
 
   it("is always the same with the same input", () => {

@@ -5,6 +5,7 @@ import { besideTrack, type Track } from "../track/track";
 import { stepWorld, type World } from "../world";
 import { hitEachOther } from "./contact";
 import { drive, type DriverMemory, type DriverStyle } from "./driver";
+import { shelterBehind, type SlipstreamParams } from "./slipstream";
 
 /** Somebody who takes part, at their place on the grid. */
 export interface Entrant {
@@ -19,6 +20,7 @@ export interface RaceRules {
   entrants: Entrant[]; // the first one starts at the front
   laps: number;
   lightsOut: number; // seconds that all five lights stay on
+  slipstream: SlipstreamParams;
 }
 
 /** One car during the race. */
@@ -29,6 +31,7 @@ export interface Racer {
   driven: number; // metres since the start line, negative on the grid
   finish?: number; // seconds, the time of the whole race
   passed: number[]; // the times at which the car reached every checkpoint
+  shelter: number; // 0 to 1, the share of the air drag that a car ahead takes
   memory: DriverMemory;
 }
 
@@ -71,6 +74,7 @@ export function createRace(rules: RaceRules): Race {
       distance: track.length + driven,
       driven,
       passed: [],
+      shelter: 0,
       memory: { lane: offset, stuckFor: 0, backingFor: 0 },
     };
   });
@@ -130,9 +134,18 @@ export function stepRace(
     return drive(car, places[i], others, now, memory, params, track, dt);
   });
 
-  const cars = race.racers.map(({ car }, i) =>
-    stepWorld(car, decided[i].input, entrants[i].params, world, dt),
+  // The best place counts. Two cars ahead do not take away twice as much wind.
+  const shelters = race.racers.map(({ car }, i) =>
+    race.racers.reduce((most, { car: other }, k) => {
+      if (k === i) return most;
+      const { params } = entrants[k];
+      return Math.max(most, shelterBehind(car, other, params, rules.slipstream));
+    }, 0),
   );
+  const cars = race.racers.map(({ car }, i) => {
+    const params = withShelter(entrants[i].params, shelters[i]);
+    return stepWorld(car, decided[i].input, params, world, dt);
+  });
   for (let a = 0; a < cars.length; a++) {
     for (let b = a + 1; b < cars.length; b++) {
       [cars[a], cars[b]] = hitEachOther(cars[a], cars[b], entrants[a].params);
@@ -153,9 +166,23 @@ export function stepRace(
         ? [...racer.passed, timeAt(next)]
         : racer.passed;
     const finish = racer.finish ?? (driven >= goal ? timeAt(goal) : undefined);
-    return { car: cars[i], ...decided[i], distance, driven, passed, finish };
+    return {
+      car: cars[i],
+      ...decided[i],
+      distance,
+      driven,
+      passed,
+      finish,
+      shelter: shelters[i],
+    };
   });
   return { clock, racers };
+}
+
+/** The same car with less wind against it. */
+export function withShelter(params: CarParams, shelter: number): CarParams {
+  if (shelter === 0) return params;
+  return { ...params, dragArea: params.dragArea * (1 - shelter) };
 }
 
 /** From the end of the lap to its start is a short way, and not a whole lap. */

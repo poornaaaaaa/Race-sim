@@ -2,6 +2,7 @@ import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { createRace, stepRace, type Race, type RaceRules } from "./sim/race/race";
 import { createRules, type DriverData } from "./sim/race/setup";
+import type { SlipstreamParams } from "./sim/race/slipstream";
 import type { Limits } from "./sim/race/speedPlan";
 import { stepWorld, type World } from "./sim/world";
 
@@ -13,6 +14,7 @@ export interface RaceChoice {
 export interface RaceData {
   levels: Record<string, Limits>;
   lightsOut: { min: number; max: number }; // seconds
+  slipstream: SlipstreamParams;
   drivers: DriverData[];
 }
 
@@ -81,7 +83,16 @@ export function createGame(
     if (!world) return;
     const limits = data.levels[level];
     toGrid(
-      createRules(world, rivalParams, data.drivers, limits, params, laps, 0),
+      createRules(
+        world,
+        rivalParams,
+        data.drivers,
+        limits,
+        params,
+        laps,
+        0,
+        data.slipstream,
+      ),
     );
   }
 
