@@ -1,34 +1,44 @@
 import carParams from "./data/cars/car01.json";
 import practiceArea from "./data/practice.json";
+import track01 from "./data/tracks/track01.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
 import { createView } from "./render/scene";
-import { PARKED, stepCar, type CarParams } from "./sim/car";
+import { addTrack } from "./render/track";
+import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
+import { buildTrack } from "./sim/track/track";
 import { createDebugPanel } from "./ui/debug";
 
 // A copy, because the tuning sliders change it while the car drives.
 const params: CarParams = { ...carParams };
 
+// The cones would stand on the road, so they have their own page: /?practice
+const isPractice = new URLSearchParams(location.search).has("practice");
+const track = buildTrack(track01);
+const [{ x, z, heading }] = track.samples; // the start line
+const start: CarState = isPractice ? PARKED : { ...PARKED, x, z, heading };
+
 // The two latest physics states. render() draws the car between them.
-let previous = PARKED;
-let current = PARKED;
+let previous = start;
+let current = start;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 const view = createView(document.body);
 const car = addCar(view.scene, params);
-addCones(view.scene, practiceArea);
+if (isPractice) addCones(view.scene, practiceArea);
+else addTrack(view.scene, track);
 const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
 const debug = createDebugPanel(document.body, params);
 
 function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.
-  previous = PARKED;
-  current = PARKED;
+  previous = start;
+  current = start;
 }
 
 function step(dt: number): void {

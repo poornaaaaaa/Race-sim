@@ -22,8 +22,8 @@ the car physics.
 
 ## Before Step 1: Phase 0 must work
 
-- [ ] The box drives, all tests pass, and `phase-0` is tagged on `main`
-- [ ] I am in the `phase-2-tracks` branch (see PARALLEL.md)
+- [x] The box drives, all tests pass, and `phase-0` is tagged on `main`
+- [x] I am in the `phase-2-tracks` branch (see PARALLEL.md)
 
 ## Rules for Claude Code
 
@@ -95,7 +95,7 @@ replaces it in Step 7.
     if it runs left (anticlockwise from above) and negative if it runs right
   - `track01` is about 1241 m long
 - **Done when:**
-  - [ ] Tests pass, and I see a smooth closed loop through all the points
+  - [x] Tests pass, and I see a smooth closed loop through all the points
   - [ ] I can explain why evenly spaced samples matter
 
 ## Step 2: The road mesh
@@ -120,7 +120,7 @@ replaces it in Step 7.
   - There are 2 vertices and 2 triangles per sample
   - Every triangle's normal points up
 - **Done when:**
-  - [ ] I can drive a full lap on the road, with no gap at the start line
+  - [x] I can drive a full lap on the road, with no gap at the start line
   - [ ] The road does not flicker in the distance
   - [ ] I can explain what a vertex, an index and a normal are
 

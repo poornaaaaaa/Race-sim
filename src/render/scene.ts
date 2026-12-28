@@ -24,7 +24,8 @@ export function createView(container: HTMLElement): View {
 
   // Field of view in degrees, aspect ratio, then the nearest and farthest
   // distances (in metres) that get drawn. resize() sets the real aspect ratio.
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+  // A nearest distance much below 0.5 makes the road flicker far away.
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1000);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);

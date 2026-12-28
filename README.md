@@ -47,7 +47,8 @@ copies all settings, ready to paste into `src/data/cars/car01.json`. Reloading
 the page goes back to the saved ones. [TUNING.md](TUNING.md) shows what some
 changes do.
 
-There are cones for a slalom straight ahead and a 40 m circle to the left. The
+Open http://localhost:5173/?practice for the practice area. It has no track, but
+there are cones for a slalom straight ahead and a 40 m circle to the left. The
 car drives through them, because there are no collisions yet.
 
 ## How it works
@@ -56,6 +57,9 @@ car drives through them, because there are no collisions yet.
   the same at any frame rate.
 - **Separate simulation:** `src/sim/` works on plain numbers and knows nothing
   about graphics or the keyboard. `src/render/` draws the result with Three.js.
+- **Tracks from a few points:** a track file holds about 14 points. The curve, the
+  road and the grass are all calculated from them. `/track-view.html` draws the
+  curve from above.
 - **Repeatable:** the same inputs always give exactly the same drive.
 
 The plan for each stage is in the `PHASE-*.md` files.
