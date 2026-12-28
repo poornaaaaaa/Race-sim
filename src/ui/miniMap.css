@@ -34,3 +34,10 @@
   stroke: rgb(3 4 12);
   stroke-width: 1.5;
 }
+.mini-map .rival {
+  stroke: rgb(3 4 12);
+  stroke-width: 1.5;
+}
+.mini-map .rival[hidden] {
+  display: none;
+}

@@ -3,9 +3,14 @@ import { addGap, addTime } from "./digits";
 import "./lapTimes.css";
 
 export interface LapTimes {
-  /** Call once per drawn frame. */
-  update: (laps: Laps, gap: number | undefined) => void;
+  /** Call once per drawn frame. A race also has a number of laps to drive. */
+  update: (laps: Laps, gap: number | undefined, race?: RaceLap) => void;
   toggle: () => void;
+}
+
+export interface RaceLap {
+  lap: number; // starting at 1
+  of: number;
 }
 
 // Changing it more often would make its last digits a blur.
@@ -43,10 +48,14 @@ export function createLapTimes(container: HTMLElement): LapTimes {
     return { row, name, show: addTime(row, "lap-time", decimals) };
   }
 
-  let shownLap = 0;
+  let shownLap = "";
   let lastGapChange = -Infinity;
 
-  function update(laps: Laps, gap: number | undefined): void {
+  function update(
+    laps: Laps,
+    gap: number | undefined,
+    race?: RaceLap,
+  ): void {
     current.show(laps.time);
 
     const now = performance.now();
@@ -62,10 +71,10 @@ export function createLapTimes(container: HTMLElement): LapTimes {
     const isNewBest = laps.last !== undefined && laps.last === laps.best;
     last.row.classList.toggle("new-best", isNewBest);
 
-    const lap = laps.done + 1;
+    const lap = race ? `Lap ${race.lap}/${race.of}` : `Lap ${laps.done + 1}`;
     if (lap === shownLap) return; // changing text is slow
     shownLap = lap;
-    current.name.textContent = `Lap ${lap}`;
+    current.name.textContent = lap;
   }
 
   return { update, toggle: () => (board.hidden = !board.hidden) };

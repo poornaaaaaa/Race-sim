@@ -4,8 +4,11 @@ import { besideTrack, type Track } from "../sim/track/track";
 import "./miniMap.css";
 
 export interface MiniMap {
-  /** Moves the car. lapShare is how much of the lap is done, from 0 to 1. */
-  update: (car: Point, lapShare: number) => void;
+  /**
+   * Moves the car. lapShare is how much of the lap is done, from 0 to 1. The
+   * rivals are in the order of their colours, and there are none without a race.
+   */
+  update: (car: Point, lapShare: number, rivals: Point[]) => void;
   toggle: () => void;
 }
 
@@ -34,7 +37,11 @@ export function fitMap(points: Point[]): {
 }
 
 /** Adds a small map of the track with the car on it. */
-export function createMiniMap(container: HTMLElement, track: Track): MiniMap {
+export function createMiniMap(
+  container: HTMLElement,
+  track: Track,
+  rivalColours: string[],
+): MiniMap {
   const { size, place } = fitMap(track.samples);
 
   const map = document.createElementNS(SVG, "svg");
@@ -64,11 +71,23 @@ export function createMiniMap(container: HTMLElement, track: Track): MiniMap {
   const ends = [START_LINE, -START_LINE].map((o) => place(besideTrack(line, o)));
   add("path", "start").setAttribute("d", `M${ends.map(toText).join("L")}`);
 
-  const dot = add("circle", "car");
+  const rivalDots = rivalColours.map((colour) => {
+    const rival = add("circle", "rival");
+    rival.setAttribute("r", "4");
+    rival.setAttribute("fill", colour);
+    return rival;
+  });
+  const dot = add("circle", "car"); // last, so that it lies on top
   dot.setAttribute("r", "5");
 
-  function update(car: Point, lapShare: number): void {
-    dot.setAttribute("transform", `translate(${toText(place(car))})`);
+  function update(car: Point, lapShare: number, rivals: Point[]): void {
+    const move = (element: SVGElement, to: Point) =>
+      element.setAttribute("transform", `translate(${toText(place(to))})`);
+    move(dot, car);
+    rivalDots.forEach((rival, i) => {
+      rival.toggleAttribute("hidden", !rivals[i]);
+      if (rivals[i]) move(rival, rivals[i]);
+    });
     // One dash as long as the driven part, and then a gap for the rest.
     driven.setAttribute("stroke-dasharray", `${lapShare.toFixed(4)} 1`);
   }

@@ -1,0 +1,34 @@
+/* The five red lights, high enough to leave the grid in view. */
+.start-lights {
+  position: fixed;
+  top: 9%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.7em;
+  padding: 0.7em 1.9em;
+  font-size: clamp(12px, 2.6vh, 30px);
+  pointer-events: none;
+}
+.start-lights[hidden] {
+  display: none;
+}
+/* The plate of the race display, turned upside down: it hangs. */
+.start-lights::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(3 4 12 / 88%);
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%);
+}
+.start-lights i {
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 10%);
+}
+.start-lights i.on {
+  background: radial-gradient(#ff8a80, #ff1a1a 45%, #d90012);
+  box-shadow: 0 0 1.3em rgb(255 26 26 / 70%);
+}

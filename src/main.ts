@@ -94,7 +94,7 @@ createGraphicsPanel(document.body, structuredClone(graphicsData), (graphics) => 
 });
 const sound = createSoundPlayer(soundData);
 const hud = createHud(document.body, params.shiftUpRpm);
-const miniMap = world && createMiniMap(document.body, world.track);
+const miniMap = world && createMiniMap(document.body, world.track, []);
 const lapTimes = world && createLapTimes(document.body);
 const readInput = createKeyboard({
   KeyR: reset,
@@ -183,7 +183,7 @@ function render(alpha: number, frameTime: number): void {
   });
 
   if (lapSession) lapTimes?.update(lapSession.laps(), lapSession.gap());
-  miniMap?.update({ x, z }, locate(track, { x, z }).distance / track.length);
+  miniMap?.update({ x, z }, locate(track, { x, z }).distance / track.length, []);
 
   sound.update({
     rpm: forces.rpm,
