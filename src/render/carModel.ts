@@ -14,11 +14,15 @@ const WHEEL_OFFSET = 0.9; // from the middle of the car to the middle of a wheel
 // Above the body, so the car never hides them.
 const ARROW_HEIGHT = 0.9; // metres
 const NEWTONS_PER_METRE = 1500; // of arrow: full front grip is about 3.4 m
+// Radians of tilt per m/s² of acceleration, so 1 g tilts the body about 2°.
+const TILT = 0.004;
 const TRAVEL_SECONDS = 0.3; // the line reaches where the car will be by then
 
 export interface CarModel {
   /** Positive wheelAngle points the front wheels left, like in the sim. */
   place: (x: number, z: number, heading: number, wheelAngle: number) => void;
+  /** Lifts the nose when accelerating and dips it when braking. */
+  tilt: (acceleration: number) => void;
   /** Draws each axle's sideways force and the direction the car travels in. */
   showForces: (forces: CarForces) => void;
 }
@@ -99,6 +103,12 @@ export function addCar(
     travelLine.rotation.y = Math.atan2(leftSpeed, forwardSpeed);
   }
 
+  function tilt(acceleration: number): void {
+    // Positive rotation.x is nose down. The body is inside the car's group, so
+    // it tilts along the car whatever way the car faces.
+    body.rotation.x = -acceleration * TILT;
+  }
+
   function place(
     x: number,
     z: number,
@@ -111,5 +121,5 @@ export function addCar(
     for (const wheel of frontWheels) wheel.rotation.y = wheelAngle;
   }
 
-  return { place, showForces };
+  return { place, tilt, showForces };
 }

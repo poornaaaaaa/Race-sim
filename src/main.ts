@@ -38,9 +38,15 @@ function render(alpha: number): void {
   const heading = lerp(previous.heading, current.heading, alpha);
   const wheelAngle = lerp(previous.wheelAngle, current.wheelAngle, alpha);
 
+  const acceleration = lerp(
+    previous.acceleration,
+    current.acceleration,
+    alpha,
+  );
   const forces = carForces(current, input, carParams, FIXED_DT);
 
   car.place(x, z, heading, wheelAngle);
+  car.tilt(acceleration);
   car.showForces(forces);
 
   // The camera uses the same blended values as the car. Following the raw

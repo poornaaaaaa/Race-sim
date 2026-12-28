@@ -237,8 +237,8 @@ This is the hardest step and the most important one. Take several sessions.
   - 0 to 100 km/h now takes about 4.5 s (it was 2.9 s in Step 4)
   - 200 to 0 km/h now takes about 110 m (it was 71 m)
 - **Done when:**
-  - [ ] Tests pass, and the nose dips when I brake
-  - [ ] Braking hard while steering turns the car much less than steering alone
+  - [x] Tests pass, and the nose dips when I brake
+  - [x] Braking hard while steering turns the car much less than steering alone
   - [ ] I raised the rear pedal cap to 0.85, spun the car with the throttle, and
         can explain it with the friction circle
   - [ ] I can explain why racing drivers brake in a straight line
