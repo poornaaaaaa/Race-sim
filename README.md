@@ -57,6 +57,8 @@ The five rivals have the same car as you, with the same physics: they only use t
 pedals and the steering wheel. They know how fast each corner can be driven, brake
 in time for it, and move over to pass. Cars that touch push each other.
 
+When a rival slides, you see its smoke and tyre marks.
+
 At the top left you see the order and how many seconds each car is behind the
 leader. The names, colours and speeds are in `src/data/race.json`.
 

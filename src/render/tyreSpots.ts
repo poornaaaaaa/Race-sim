@@ -4,6 +4,8 @@ import { FRONT_WHEEL, REAR_WHEEL } from "./carShapes";
 export interface TyreSpot {
   x: number;
   z: number;
+  vx: number; // m/s, of the car
+  vz: number;
   width: number; // metres
   slide: number; // 0 rolls cleanly, 1 slides completely
   isOnGrass: boolean;
@@ -16,7 +18,7 @@ export interface AxleSlide {
 
 /** Where the four tyres touch the ground: front left, front right, rear ones. */
 export function tyreSpots(
-  car: { x: number; z: number; heading: number },
+  car: { x: number; z: number; heading: number; vx: number; vz: number },
   axles: { frontAxleDistance: number; rearAxleDistance: number },
   front: AxleSlide,
   rear: AxleSlide,
@@ -32,6 +34,8 @@ export function tyreSpots(
     // Forwards is (sin, cos) and left is (cos, -sin), as in the physics.
     x: car.x + sin * ahead + cos * left,
     z: car.z + cos * ahead - sin * left,
+    vx: car.vx,
+    vz: car.vz,
     width,
     ...axle,
   });

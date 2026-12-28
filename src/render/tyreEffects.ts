@@ -14,11 +14,11 @@ export interface SlidingCar {
 }
 
 export interface TyreEffects {
-  /** Call once per drawn frame. */
-  update: (car: SlidingCar, dt: number) => void;
+  /** Call once per drawn frame, always with the cars in the same order. */
+  update: (cars: SlidingCar[], dt: number) => void;
   setNight: (isNight: boolean) => void;
   show: (effects: { smoke: boolean; skidMarks: boolean }) => void;
-  /** Call it when the car is put somewhere else. */
+  /** Call it when the cars are put somewhere else. */
   lift: () => void;
 }
 
@@ -32,10 +32,12 @@ export function addTyreEffects(
   scene.add(marks.mesh, smoke.points);
 
   return {
-    update(car, dt) {
-      const tyres = tyreSpots(car, axles, car.front, car.rear);
+    update(cars, dt) {
+      const tyres = cars.flatMap((car) =>
+        tyreSpots(car, axles, car.front, car.rear),
+      );
       marks.update(tyres);
-      smoke.update(tyres, car, dt);
+      smoke.update(tyres, dt);
     },
     setNight: smoke.setNight,
     show(effects) {

@@ -1,6 +1,6 @@
-import { squealLevel } from "./audio/pitch";
 import { createSoundPlayer } from "./audio/player";
 import { createBestLap } from "./bestLap";
+import { blend, statusOf, type CarStatus } from "./carStatus";
 import cameraData from "./data/camera.json";
 import carParams from "./data/cars/car01.json";
 import graphicsData from "./data/graphics.json";
@@ -22,13 +22,12 @@ import { createView } from "./render/scene";
 import { addTrack } from "./render/track";
 import { addTrackside, type Trackside } from "./render/trackside";
 import { addTyreEffects } from "./render/tyreEffects";
-import type { CarParams } from "./sim/car";
-import { carForces } from "./sim/forces";
-import { lerp } from "./sim/math";
-import { litRedLights, standings } from "./sim/race/race";
+import type { CarParams, CarState } from "./sim/car";
+import type { DriverInput } from "./sim/driverInput";
+import { litRedLights, standings, withShelter } from "./sim/race/race";
 import { locate } from "./sim/track/locate";
 import { buildTrack } from "./sim/track/track";
-import { groundUnder, surfacesUnder, type World } from "./sim/world";
+import type { World } from "./sim/world";
 import { chooseTrack } from "./tracks";
 import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
@@ -166,25 +165,20 @@ function step(dt: number): void {
 
 function render(alpha: number, sinceLastFrame: number): void {
   const frameTime = menu?.isOpen() ? 0 : sinceLastFrame;
-  const previous = game.previous();
   const current = game.current();
   const input = game.input();
-  const x = lerp(previous.x, current.x, alpha);
-  const z = lerp(previous.z, current.z, alpha);
-  const heading = lerp(previous.heading, current.heading, alpha);
-  const wheelAngle = lerp(previous.wheelAngle, current.wheelAngle, alpha);
-
-  const acceleration = lerp(
-    previous.acceleration,
-    current.acceleration,
+  const { x, z, heading, wheelAngle, acceleration } = blend(
+    game.previous(),
+    current,
     alpha,
   );
-  const ground = world && groundUnder(current, params, world);
-  const forces = carForces(current, input, params, FIXED_DT, ground);
+  const race = game.race();
+  const shelter = race?.now.racers[race.player].shelter ?? 0;
+  const status = statusOf(current, input, withShelter(params, shelter), world);
+  const { forces, surfaces, front, rear } = status;
 
   // The car is drawn a little behind the last physics step, so the ghost has to
   // be drawn just as late.
-  const race = game.race();
   const ghost = race ? undefined : lapSession;
   ghostCar.place(ghost?.ghost((1 - alpha) * FIXED_DT), { x, z });
 
@@ -198,7 +192,6 @@ function render(alpha: number, sinceLastFrame: number): void {
   // The camera uses the same blended values as the car. Following the raw
   // physics state instead would make the car shake on screen.
   const { forwardSpeed, leftSpeed } = forces;
-  const surfaces = world && surfacesUnder(current, params, world.track);
   const isOnKerb = surfaces?.front === "kerb" || surfaces?.rear === "kerb";
   view.follow(
     { x, z, heading, forwardSpeed, leftSpeed, acceleration, isOnKerb },
@@ -207,13 +200,16 @@ function render(alpha: number, sinceLastFrame: number): void {
 
   const { vx, vz } = current;
   const speed = Math.hypot(vx, vz);
-  const slideOf = (axle: "front" | "rear") => ({
-    slide: squealLevel(forces[axle].slip, speed),
-    isOnGrass: surfaces?.[axle] === "grass",
-  });
-  const front = slideOf("front");
-  const rear = slideOf("rear");
-  tyreEffects.update({ x, z, heading, vx, vz, front, rear }, frameTime);
+  const others = rivalsNow();
+  rivals.place(others, alpha, frameTime);
+  const othersSliding = others.map(({ before, now, status }) => ({
+    ...now,
+    ...blend(before, now, alpha),
+    front: status.front,
+    rear: status.rear,
+  }));
+  const own = { x, z, heading, vx, vz, front, rear };
+  tyreEffects.update([own, ...othersSliding], frameTime);
   view.render();
 
   hud.update({
@@ -224,36 +220,39 @@ function render(alpha: number, sinceLastFrame: number): void {
     brake: input.brake,
   });
 
-  const others = drawRace(alpha, frameTime);
+  showRace();
   // On the grid the car is at the end of a lap, but has driven nothing yet.
   const isOnGrid = race && race.now.racers[race.player].driven < 0;
   const { distance } = locate(track, { x, z });
   const lapShare = isOnGrid ? 0 : distance / track.length;
-  miniMap?.update({ x, z }, lapShare, others);
+  miniMap?.update({ x, z }, lapShare, others.map(({ now }) => now));
 
-  sound.update({
-    rpm: forces.rpm,
-    // The engine goes quiet for a moment during a gear shift.
-    throttle: current.shiftTimer > 0 ? 0 : input.throttle,
-    squeal: Math.max(front.slide, rear.slide),
-  });
+  sound.update(soundOf(current, input, status));
   debug.update(current, input, forces, world?.track);
 }
 
 const GO_TIME = 1; // seconds that the lights stay in view after the start
 
-/** Everything that a race adds. Returns where the other cars are. */
-function drawRace(alpha: number, frameTime: number): { x: number; z: number }[] {
+/** The other cars, or none without a race. */
+function rivalsNow() {
   const race = game.race();
-  const others = race
-    ? drivers.map((_, i) => ({
-        before: race.before.racers[i].car,
-        now: race.now.racers[i].car,
-        input: race.now.racers[i].input,
-      }))
-    : [];
-  rivals.place(others, alpha, frameTime);
+  if (!race) return [];
+  return drivers.map((_, i) => {
+    const { car: now, input } = race.now.racers[i];
+    const status = statusOf(now, input, params, world);
+    return { before: race.before.racers[i].car, now, input, status };
+  });
+}
 
+function soundOf(car: CarState, input: DriverInput, status: CarStatus) {
+  // The engine goes quiet for a moment during a gear shift.
+  const throttle = car.shiftTimer > 0 ? 0 : input.throttle;
+  return { rpm: status.forces.rpm, throttle, squeal: status.squeal };
+}
+
+/** The order, the lights, the laps and the results. */
+function showRace(): void {
+  const race = game.race();
   const order = race && (() => standings(race.now));
   // The menu and the results lie on the same side of the screen.
   const isCovered = menu?.isOpen() || results.isOpen();
@@ -271,7 +270,6 @@ function drawRace(alpha: number, frameTime: number): { x: number; z: number }[] 
     const gap = playerFinished() ? undefined : lapSession.gap();
     lapTimes?.update(lapSession.laps(), gap, raceLap);
   }
-  return others.map(({ now }) => now);
 }
 
 startLoop(step, render);

@@ -1,7 +1,7 @@
 import type * as THREE from "three";
+import { blend } from "../carStatus";
 import type { CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
-import { lerp } from "../sim/math";
 import { addCar, type CarLook } from "./carModel";
 
 /** One other car at the last two physics steps. */
@@ -36,13 +36,11 @@ export function addRivals(
       if (!rival) return;
 
       const { before, now, input } = rival;
-      const between = (key: "x" | "z" | "heading" | "wheelAngle") =>
-        lerp(before[key], now[key], alpha);
-      const heading = between("heading");
-      car.place(between("x"), between("z"), heading, between("wheelAngle"));
+      const { x, z, heading, wheelAngle, acceleration } = blend(before, now, alpha);
+      car.place(x, z, heading, wheelAngle);
       const speed = now.vx * Math.sin(heading) + now.vz * Math.cos(heading);
       car.roll(speed, frameTime);
-      car.tilt(lerp(before.acceleration, now.acceleration, alpha));
+      car.tilt(acceleration);
       car.setBrakes(input.brake > 0);
     });
   }

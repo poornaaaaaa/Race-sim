@@ -3,7 +3,7 @@ import { drawTexture } from "./canvas";
 import { createRandom } from "./random";
 import type { TyreSpot } from "./tyreSpots";
 
-export const MAX_PUFFS = 700;
+export const MAX_PUFFS = 1200; // for all cars together
 const PUFFS_PER_SECOND = 130; // from one tyre that slides completely
 const LIFE = 1.3; // seconds
 const START_SIZE = 1.1; // metres
@@ -29,11 +29,8 @@ interface Puff {
 }
 
 export interface Smoke {
-  update: (
-    tyres: TyreSpot[],
-    car: { vx: number; vz: number },
-    dt: number,
-  ) => void;
+  /** Always with the tyres in the same order. */
+  update: (tyres: TyreSpot[], dt: number) => void;
   setNight: (isNight: boolean) => void;
   points: THREE.Points;
 }
@@ -79,11 +76,7 @@ export function createSmoke(picture: THREE.Texture | null): Smoke {
   points.frustumCulled = false;
   points.renderOrder = 1; // in front of the marks and the light patches
 
-  function update(
-    tyres: TyreSpot[],
-    car: { vx: number; vz: number },
-    dt: number,
-  ): void {
+  function update(tyres: TyreSpot[], dt: number): void {
     puffs = puffs.filter((puff) => (puff.age += dt) < LIFE);
     for (const puff of puffs) {
       puff.x += puff.vx * dt;
@@ -102,9 +95,9 @@ export function createSmoke(picture: THREE.Texture | null): Smoke {
           x: tyre.x + SCATTER * around(),
           y: 0.25,
           z: tyre.z + SCATTER * around(),
-          vx: car.vx * CARRIED + SPREAD * around(),
+          vx: tyre.vx * CARRIED + SPREAD * around(),
           vy: RISE * (0.5 + random()),
-          vz: car.vz * CARRIED + SPREAD * around(),
+          vz: tyre.vz * CARRIED + SPREAD * around(),
           age: 0,
           thickness: THICKNESS * (0.4 + 0.6 * tyre.slide),
         });

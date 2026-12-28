@@ -7,6 +7,8 @@ const AXLES = { frontAxleDistance: 1.6, rearAxleDistance: 1.4 };
 const tyre = (z: number, slide = 1): TyreSpot => ({
   x: 0,
   z,
+  vx: 0,
+  vz: 0,
   width: 0.4,
   slide,
   isOnGrass: false,
@@ -16,7 +18,7 @@ const sliding = { slide: 0.7, isOnGrass: true };
 
 describe("tyre spots", () => {
   it("puts the front tyres ahead and the left ones on the left", () => {
-    const car = { x: 10, z: 20, heading: 0 }; // facing +Z, so left is +X
+    const car = { x: 10, z: 20, heading: 0, vx: 0, vz: 0 }; // facing +Z, so left is +X
     const [frontLeft, frontRight, rearLeft] = tyreSpots(car, AXLES, clean, sliding);
     expect(frontLeft.z).toBeCloseTo(21.6, 9);
     expect(frontLeft.x).toBeGreaterThan(10);
@@ -26,7 +28,7 @@ describe("tyre spots", () => {
   });
 
   it("turns with the car", () => {
-    const car = { x: 0, z: 0, heading: Math.PI / 2 }; // facing +X
+    const car = { x: 0, z: 0, heading: Math.PI / 2, vx: 0, vz: 0 }; // facing +X
     const [frontLeft] = tyreSpots(car, AXLES, clean, clean);
     expect(frontLeft.x).toBeCloseTo(1.6, 9);
     expect(frontLeft.z).toBeLessThan(0);
@@ -79,14 +81,13 @@ describe("skid marks", () => {
 });
 
 describe("smoke", () => {
-  const still = { vx: 0, vz: 0 };
   const count = (smoke: ReturnType<typeof createSmoke>) =>
     smoke.points.geometry.drawRange.count;
 
   it("makes the same amount at 60 and at 120 frames per second", () => {
     const [slow, fast] = [60, 120].map((fps) => {
       const smoke = createSmoke(null);
-      for (let i = 0; i < fps; i++) smoke.update([tyre(0)], still, 1 / fps);
+      for (let i = 0; i < fps; i++) smoke.update([tyre(0)], 1 / fps);
       return count(smoke);
     });
     expect(slow).toBeGreaterThan(40);
@@ -95,19 +96,19 @@ describe("smoke", () => {
 
   it("clears away when the tyres grip again", () => {
     const smoke = createSmoke(null);
-    for (let i = 0; i < 60; i++) smoke.update([tyre(0)], still, 1 / 60);
-    for (let i = 0; i < 90; i++) smoke.update([tyre(0, 0)], still, 1 / 60);
+    for (let i = 0; i < 60; i++) smoke.update([tyre(0)], 1 / 60);
+    for (let i = 0; i < 90; i++) smoke.update([tyre(0, 0)], 1 / 60);
     expect(count(smoke)).toBe(0);
   });
 
   it("never needs more room than it has, and there is none on grass", () => {
     const smoke = createSmoke(null);
     const many = Array.from({ length: 20 }, () => tyre(0));
-    for (let i = 0; i < 120; i++) smoke.update(many, still, 1 / 60);
+    for (let i = 0; i < 120; i++) smoke.update(many, 1 / 60);
     expect(count(smoke)).toBe(MAX_PUFFS);
 
     const onGrass = createSmoke(null);
-    onGrass.update([{ ...tyre(0), isOnGrass: true }], still, 1);
+    onGrass.update([{ ...tyre(0), isOnGrass: true }], 1);
     expect(count(onGrass)).toBe(0);
   });
 });
