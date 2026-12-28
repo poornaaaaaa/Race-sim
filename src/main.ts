@@ -4,6 +4,7 @@ import carParams from "./data/cars/car01.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
 import soundData from "./data/sound.json";
+import worldData from "./data/world.json";
 import { createKeyboard } from "./input/keyboard";
 import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
@@ -16,6 +17,7 @@ import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { buildTrack } from "./sim/track/track";
+import { stepWorld, type World } from "./sim/world";
 import { chooseTrack } from "./tracks";
 import { createDebugPanel } from "./ui/debug";
 import { createLightPanel } from "./ui/lightPanel";
@@ -26,6 +28,8 @@ const params: CarParams = { ...carParams };
 // The cones would stand on the road, so they have their own page: /?practice
 const isPractice = new URLSearchParams(location.search).has("practice");
 const track = buildTrack(chooseTrack(location.search));
+// The practice area is all dry road, without any barriers.
+const world: World | undefined = isPractice ? undefined : { track, ...worldData };
 const [{ x, z, heading }] = track.samples; // the start line
 const start: CarState = isPractice ? PARKED : { ...PARKED, x, z, heading };
 
@@ -66,7 +70,9 @@ function reset(): void {
 function step(dt: number): void {
   previous = current;
   input = readInput();
-  current = stepCar(current, input, params, dt);
+  current = world
+    ? stepWorld(current, input, params, world, dt)
+    : stepCar(current, input, params, dt);
   debug.countStep();
 }
 
@@ -101,7 +107,7 @@ function render(alpha: number): void {
     throttle: current.shiftTimer > 0 ? 0 : input.throttle,
     squeal: squealLevel(slip, Math.hypot(current.vx, current.vz)),
   });
-  debug.update(current, input, forces, isPractice ? undefined : track);
+  debug.update(current, input, forces, world?.track);
 }
 
 startLoop(step, render);

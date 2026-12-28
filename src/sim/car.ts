@@ -36,10 +36,12 @@ export const PARKED: CarState = {
 /** Settings that stay the same while driving. Loaded from src/data/cars/. */
 export interface CarParams extends TyreParams, EngineParams {
   mass: number; // kg
+  length: number; // m, from nose to tail
+  width: number; // m, over the outside of the wheels
   maxBrakeForce: number; // N, all wheels together
   airDensity: number; // kg/m³
   dragArea: number; // m², drag coefficient times frontal area (CdA)
-  rollingResistance: number; // share of the car's weight, no unit
+  rollingResistance: number; // share of the car's weight no unit
   frontAxleDistance: number; // m, from the centre of mass to the front axle
   rearAxleDistance: number; // m, from the centre of mass to the rear axle
   maxWheelAngle: number; // radians, the steering limit at a standstill

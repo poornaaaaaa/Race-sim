@@ -6,6 +6,7 @@ export interface TrackPlace {
   distance: number; // metres round the lap from the start line
   offset: number; // metres from the centre line, left is positive
   sample: number; // the number of the sample just before it
+  nearest: Point; // the nearest place on the centre line
 }
 
 export type Surface = "road" | "kerb" | "grass";
@@ -28,31 +29,42 @@ export function projectOnSegment(point: Point, a: Point, b: Point): number {
 /** Finds the nearest place on the centre line by simply trying every piece. */
 export function locate(track: Track, point: Point): TrackPlace {
   const { samples, spacing } = track;
-  let nearest = Infinity;
-  let place: TrackPlace = { distance: 0, offset: 0, sample: 0 };
+  let smallest = Infinity;
+  let place: TrackPlace = {
+    distance: 0,
+    offset: 0,
+    sample: 0,
+    nearest: samples[0],
+  };
 
   samples.forEach((a, i) => {
     const b = samples[(i + 1) % samples.length];
     const t = projectOnSegment(point, a, b);
-    const awayX = point.x - (a.x + (b.x - a.x) * t);
-    const awayZ = point.z - (a.z + (b.z - a.z) * t);
+    const nearestX = a.x + (b.x - a.x) * t;
+    const nearestZ = a.z + (b.z - a.z) * t;
+    const awayX = point.x - nearestX;
+    const awayZ = point.z - nearestZ;
     const gap = Math.hypot(awayX, awayZ);
-    if (gap >= nearest) return;
+    if (gap >= smallest) return;
 
-    nearest = gap;
+    smallest = gap;
     // Left of the direction (dx, dz) is (dz, -dx).
     const isLeft = awayX * (b.z - a.z) - awayZ * (b.x - a.x) >= 0;
     place = {
       distance: ((i + t) * spacing) % track.length,
       offset: isLeft ? gap : -gap,
       sample: i,
+      nearest: { x: nearestX, z: nearestZ },
     };
   });
   return place;
 }
 
 /** What the ground is made of at a place. */
-export function surfaceAt(track: Track, place: TrackPlace): Surface {
+export function surfaceAt(
+  track: Track,
+  place: Omit<TrackPlace, "nearest">,
+): Surface {
   const { roadWidth, kerbWidth } = track.data;
   const pastEdge = Math.abs(place.offset) - roadWidth / 2;
   if (pastEdge <= 0) return "road";

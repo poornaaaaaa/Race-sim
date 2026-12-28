@@ -204,7 +204,7 @@ Needs Phase 1 Step 4.
   - A hit never increases the car's total energy
   - At top speed, the car never ends a step outside the barrier
 - **Done when:**
-  - [ ] Tests pass, and I can scrape along a wall without sticking to it
+  - [x] Tests pass, and I can scrape along a wall without sticking to it
   - [ ] I can explain why bouncing back 100% would feel wrong
 
 ## Step 6: Kerbs and grass that change grip

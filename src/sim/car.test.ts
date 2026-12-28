@@ -10,6 +10,8 @@ const DT = 1 / 120;
 // break the tests. They check the maths, not the tuning.
 const params: CarParams = {
   mass: 700,
+  length: 5,
+  width: 2.1,
   maxBrakeForce: 14_000,
   airDensity: 1.2,
   dragArea: 1.1,
