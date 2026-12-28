@@ -13,6 +13,18 @@ export interface AxleState {
   sideways: number; // N, across the wheel, positive to its left
 }
 
+/** How a kind of ground treats the tyres. */
+export interface SurfaceParams {
+  grip: number; // 1 is dry road, and less is more slippery
+  rollingResistance: number; // no unit, share of the weight
+}
+
+/** The ground under each axle. */
+export interface Ground {
+  front: SurfaceParams;
+  rear: SurfaceParams;
+}
+
 /**
  * Every force on the car, in car directions: forward and left are positive. The
  * debug panel and the arrows show these, so they match what the physics uses.
@@ -30,12 +42,13 @@ export interface CarForces {
   torque: number; // N·m, positive turns the car left
 }
 
-/** Works out all the forces on the car for its current state. */
+/** Works out all the forces on the car. Without a ground it is on dry road. */
 export function carForces(
   state: CarState,
   input: DriverInput,
   params: CarParams,
   dt: number,
+  ground: Ground = dryRoad(params),
 ): CarForces {
   const { heading, vx, vz, yawRate, wheelAngle } = state;
   const { frontAxleDistance, rearAxleDistance } = params;
@@ -56,10 +69,13 @@ export function carForces(
   const alongWheel = forwardSpeed * cos + frontLeftSpeed * sin;
   const acrossWheel = frontLeftSpeed * cos - forwardSpeed * sin;
 
-  // 4. The load on each axle sets how much grip its tyres have in total.
+  // 4. Grip depends on the tyre and on the ground under it. Together with the
+  // load on each axle, it sets how much force the tyres can give in total.
+  const frontGrip = params.frontGrip * ground.front.grip;
+  const rearGrip = params.rearGrip * ground.rear.grip;
   const loads = axleLoads(state.acceleration, params);
-  const frontBudget = params.frontGrip * loads.front;
-  const rearBudget = params.rearGrip * loads.rear;
+  const frontBudget = frontGrip * loads.front;
+  const rearBudget = rearGrip * loads.rear;
 
   // 5. The pedals take their part first, up to a limit. That limit works like
   // simple traction control and ABS, because a key is always fully pressed.
@@ -105,14 +121,14 @@ export function carForces(
     load: loads.front,
     slip: frontSlip,
     sideways:
-      sidewaysForce(frontSlip, params.frontGrip, loads.front, params) *
+      sidewaysForce(frontSlip, frontGrip, loads.front, params) *
       corneringShare(frontBrakes, frontBudget),
   };
   const rear: AxleState = {
     load: loads.rear,
     slip: rearSlip,
     sideways:
-      sidewaysForce(rearSlip, params.rearGrip, loads.rear, params) *
+      sidewaysForce(rearSlip, rearGrip, loads.rear, params) *
       corneringShare(rearPedals, rearBudget),
   };
 
@@ -130,7 +146,10 @@ export function carForces(
   );
 
   const drag = 0.5 * params.airDensity * params.dragArea * forwardSpeed ** 2;
-  const rolling = params.rollingResistance * params.mass * GRAVITY;
+  // Half of it from each axle, so two wheels on the grass already slow the car.
+  const rollingResistance =
+    (ground.front.rollingResistance + ground.rear.rollingResistance) / 2;
+  const rolling = rollingResistance * params.mass * GRAVITY;
 
   // These only resist motion, forwards or backwards. Together they can stop the
   // car within this step, but never push it the other way. To keep that simple,
@@ -155,6 +174,11 @@ export function carForces(
     left: frontLeftForce + rear.sideways,
     torque,
   };
+}
+
+function dryRoad({ rollingResistance }: CarParams): Ground {
+  const road = { grip: 1, rollingResistance };
+  return { front: road, rear: road };
 }
 
 /**

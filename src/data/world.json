@@ -1,3 +1,8 @@
 {
+  "surfaces": {
+    "road": { "grip": 1, "rollingResistance": 0.015 },
+    "kerb": { "grip": 0.9, "rollingResistance": 0.015 },
+    "grass": { "grip": 0.45, "rollingResistance": 0.12 }
+  },
   "barrier": { "bounce": 0.2, "friction": 0.3 }
 }

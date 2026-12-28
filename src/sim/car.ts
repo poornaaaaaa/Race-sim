@@ -1,6 +1,6 @@
 import type { DriverInput } from "./driverInput";
 import { stepGearbox, type EngineParams, type GearboxState } from "./engine";
-import { carForces } from "./forces";
+import { carForces, type Ground } from "./forces";
 import { moveTowards } from "./math";
 import type { TyreParams } from "./tyre";
 
@@ -41,7 +41,7 @@ export interface CarParams extends TyreParams, EngineParams {
   maxBrakeForce: number; // N, all wheels together
   airDensity: number; // kg/m³
   dragArea: number; // m², drag coefficient times frontal area (CdA)
-  rollingResistance: number; // share of the car's weight no unit
+  rollingResistance: number; // share of the car's weight on dry road, no unit
   frontAxleDistance: number; // m, from the centre of mass to the front axle
   rearAxleDistance: number; // m, from the centre of mass to the rear axle
   maxWheelAngle: number; // radians, the steering limit at a standstill
@@ -76,15 +76,17 @@ function targetWheelAngle(
 /**
  * Works out the car's state dt seconds later. It is a pure function: it never
  * changes the state it is given, and the same inputs always give the same
- * result, which makes tests and replays possible.
+ * result, which makes tests and replays possible. Without a ground, the car is
+ * on dry road.
  */
 export function stepCar(
   state: CarState,
   input: DriverInput,
   params: CarParams,
   dt: number,
+  ground?: Ground,
 ): CarState {
-  const forces = carForces(state, input, params, dt);
+  const forces = carForces(state, input, params, dt, ground);
 
   // Turn the acceleration from car directions into world directions.
   const forward = forces.forward / params.mass;

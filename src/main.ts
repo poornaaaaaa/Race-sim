@@ -17,7 +17,7 @@ import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { buildTrack } from "./sim/track/track";
-import { stepWorld, type World } from "./sim/world";
+import { groundUnder, stepWorld, type World } from "./sim/world";
 import { chooseTrack } from "./tracks";
 import { createDebugPanel } from "./ui/debug";
 import { createLightPanel } from "./ui/lightPanel";
@@ -87,7 +87,8 @@ function render(alpha: number): void {
     current.acceleration,
     alpha,
   );
-  const forces = carForces(current, input, params, FIXED_DT);
+  const ground = world && groundUnder(current, params, world);
+  const forces = carForces(current, input, params, FIXED_DT, ground);
 
   car.place(x, z, heading, wheelAngle);
   car.tilt(acceleration);
