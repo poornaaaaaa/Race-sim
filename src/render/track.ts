@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { makeStrip, makeWall, type Strip } from "../sim/track/strip";
 import { barrierOffset, type Track } from "../sim/track/track";
+import { createAsphalt, createGrass } from "./groundTextures";
 
 // Two surfaces at the same height flicker, so each one gets its own, in metres.
 // The ground is at 0 and its grid at 0.01.
@@ -9,7 +10,8 @@ const ROAD_HEIGHT = 0.05;
 const KERB_HEIGHT = 0.06;
 const LINE_HEIGHT = 0.07;
 
-const GRASS_COLOUR = "#39633a";
+const GRASS_COLOUR = "#40703f";
+const ROAD_COLOUR = "#474a50";
 const LINE_LENGTH = 0.5; // metres, along the road
 const EDGE_LINE_WIDTH = 0.15; // metres
 const BARRIER_HEIGHT = 1; // metres
@@ -20,9 +22,13 @@ export function addTrack(scene: THREE.Scene, track: Track): void {
   const edge = roadWidth / 2;
   const barrier = barrierOffset(track.data);
 
-  addStrip(scene, makeStrip(track, barrier, edge, GRASS_HEIGHT), GRASS_COLOUR);
-  addStrip(scene, makeStrip(track, -edge, -barrier, GRASS_HEIGHT), GRASS_COLOUR);
-  addStrip(scene, makeStrip(track, edge, -edge, ROAD_HEIGHT), "#3c3f44");
+  const grass = { color: GRASS_COLOUR, map: createGrass(track.length) };
+  const road = { color: ROAD_COLOUR, map: createAsphalt(track.length) };
+  const addGround = (strip: Strip, look: Look) =>
+    addStrip(scene, closeTexture(strip, track.length), look);
+  addGround(makeStrip(track, barrier, edge, GRASS_HEIGHT), grass);
+  addGround(makeStrip(track, -edge, -barrier, GRASS_HEIGHT), grass);
+  addGround(makeStrip(track, edge, -edge, ROAD_HEIGHT), road);
 
   for (const side of [1, -1]) {
     // The left offset always comes first, or the band would face the ground.
@@ -30,7 +36,9 @@ export function addTrack(scene: THREE.Scene, track: Track): void {
       side === 1 ? [to, from] : [-from, -to];
 
     const [lineLeft, lineRight] = band(edge - EDGE_LINE_WIDTH, edge);
-    addStrip(scene, makeStrip(track, lineLeft, lineRight, KERB_HEIGHT), "#ffffff");
+    addStrip(scene, makeStrip(track, lineLeft, lineRight, KERB_HEIGHT), {
+      color: "#ffffff",
+    });
 
     // Red and white take turns, one piece each.
     const [kerbLeft, kerbRight] = band(edge, edge + kerbWidth);
@@ -38,21 +46,36 @@ export function addTrack(scene: THREE.Scene, track: Track): void {
       const kerb = makeStrip(track, kerbLeft, kerbRight, KERB_HEIGHT, (i) => {
         return track.samples[i].hasKerb && i % 2 === turn;
       });
-      addStrip(scene, kerb, color);
+      addStrip(scene, kerb, { color });
     }
 
     const wall = makeWall(track, side * barrier, BARRIER_HEIGHT);
-    addStrip(scene, wall, "#c9ced6", THREE.DoubleSide);
+    addStrip(scene, wall, { color: "#c9ced6", side: THREE.DoubleSide });
   }
   addStartLine(scene, track);
 }
 
-function addStrip(
-  scene: THREE.Scene,
-  strip: Strip,
-  color: string,
-  side: THREE.Side = THREE.FrontSide,
-): void {
+type Look = THREE.MeshStandardMaterialParameters;
+
+/**
+ * The last piece of a strip leads back to the first corners, which are at 0 m. A
+ * texture would run backwards through the whole lap there. So give that piece
+ * its own two corners, at the same place but at the full length of the lap.
+ */
+function closeTexture(strip: Strip, lapLength: number): Strip {
+  const count = strip.positions.length / 3;
+  const [leftOffset, , rightOffset] = strip.uvs;
+  return {
+    positions: [...strip.positions, ...strip.positions.slice(0, 6)],
+    uvs: [...strip.uvs, leftOffset, lapLength, rightOffset, lapLength],
+    indices: strip.indices.map((corner, i) => {
+      const isLastPiece = i >= strip.indices.length - 6;
+      return isLastPiece && corner < 2 ? count + corner : corner;
+    }),
+  };
+}
+
+function addStrip(scene: THREE.Scene, strip: Strip, look: Look): void {
   const geometry = new THREE.BufferGeometry();
   // The numbers say how many values belong to one corner: x, y, z and u, v.
   geometry.setAttribute(
@@ -64,7 +87,7 @@ function addStrip(
   // A "normal" is the direction a surface faces. The light needs it.
   geometry.computeVertexNormals();
 
-  const material = new THREE.MeshStandardMaterial({ color, side });
+  const material = new THREE.MeshStandardMaterial(look);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   scene.add(mesh);

@@ -30,6 +30,8 @@ copy of a real place: names, layout, buildings and signs are all invented.
   Saltlight.
 - **The crowd is quiet.** Its colours are dull, so that it never competes with the
   track.
+- **Grass has mown stripes** of 12 m. They pass by at a steady beat, which makes
+  speed easy to see.
 
 ## Fonts
 
