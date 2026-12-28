@@ -9,6 +9,7 @@ import { locate } from "../track/locate";
 import { buildTrack, type TrackData } from "../track/track";
 import {
   createRace,
+  driveToEnd,
   litRedLights,
   standings,
   stepRace,
@@ -196,5 +197,26 @@ describe("standings", () => {
 
   it("knows no gap on the grid", () => {
     expect(standings(createRace(rules))[1].gap).toBeUndefined();
+  });
+});
+
+describe("driveToEnd", () => {
+  // Everybody is a computer driver here, because a parked player never finishes.
+  const { entrants, ...others } = rulesFor(loop, "medium");
+  const everyone = entrants.map((entrant) => ({ ...entrant, isPlayer: false }));
+  const rules = { ...others, entrants: everyone };
+
+  it("gives the same result as watching", () => {
+    let race = createRace(rules);
+    const count = () => race.racers.filter((r) => r.finish !== undefined).length;
+    while (count() < 2) race = stepRace(race, rules, RELEASED, DT);
+    const atOnce = driveToEnd(race, rules, DT);
+    while (count() < everyone.length) race = stepRace(race, rules, RELEASED, DT);
+    expect(standings(atOnce)).toEqual(standings(race));
+  });
+
+  it("stops at some point if a car never finishes", () => {
+    const parked = driveToEnd(createRace(rulesFor(loop, "easy", 50)), rules, 0.5);
+    expect(parked.clock).toBeLessThan(130);
   });
 });

@@ -1,0 +1,9 @@
+{
+  "points": [12, 9, 7, 5, 3, 1],
+  "rounds": [
+    { "track": "canyon", "time": "afternoon" },
+    { "track": "harbour", "time": "evening" },
+    { "track": "canyon", "time": "evening" },
+    { "track": "harbour", "time": "night" }
+  ]
+}

@@ -49,6 +49,7 @@ const GRID_FIRST = 8; // metres behind the start line
 const GRID_SPACING = 8;
 const CHECKPOINT = 50; // metres
 const COOL_DOWN = 0.6; // the share of the speed after the finish
+const LONGEST_WAIT = 120; // seconds, for the others after the player
 
 const RELEASED: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
@@ -178,6 +179,23 @@ export function stepRace(
     };
   });
   return { clock, racers };
+}
+
+/**
+ * Drives the rest of the race at once, for when the player does not want to watch
+ * it. The same steps give the same result as waiting. Somebody who is stuck
+ * forever must not stop the game, so there is a limit.
+ */
+export function driveToEnd(race: Race, rules: RaceRules, dt: number): Race {
+  const latest = race.clock + LONGEST_WAIT;
+  let now = race;
+  while (
+    now.clock < latest &&
+    now.racers.some(({ finish }) => finish === undefined)
+  ) {
+    now = stepRace(now, rules, RELEASED, dt);
+  }
+  return now;
 }
 
 /** The same car with less wind against it. */
