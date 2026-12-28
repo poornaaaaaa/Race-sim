@@ -136,6 +136,10 @@ latest **LTS** version from blender.org.
 
 ## Step 4: The car in the game
 
+> For now the game has a car that is built in code (`src/render/carShapes.ts`), so
+> Steps 3 to 5 still wait for my own Blender model. It can replace the body and
+> the wheels in `src/render/carModel.ts`, and the wheels already roll and steer.
+
 - **Concept:** a **scene graph**. Parts are children of the car, so they move
   with it and can also move on their own.
 - **Claude builds:** a `GLTFLoader` that keeps the box visible until the model has
@@ -150,7 +154,7 @@ latest **LTS** version from blender.org.
     Merge `main` first. Keep the tilt and replace the simple wheels.
 - **Done when:**
   - [ ] My car drives, faces the right way, and its wheels touch the ground
-  - [ ] Wheels roll forwards, and the front ones steer the right way
+  - [x] Wheels roll forwards, and the front ones steer the right way
   - [ ] Exporting a new `.glb` updates the game with no code change
 
 ## Step 5: Materials and livery

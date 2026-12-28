@@ -2,17 +2,19 @@ import * as THREE from "three";
 import type { CarForces } from "../sim/forces";
 import { FRONT_COLOUR, REAR_COLOUR } from "../ui/colours";
 import { createArrow, type Arrow } from "./arrow";
-
-// Only for looks, in metres. The physics does not use any of these. The body is
-// narrow so that it does not hide the front wheels from the chase camera.
-const BODY = { width: 1.2, height: 0.6, length: 5 };
-const GROUND_CLEARANCE = 0.15;
-const WHEEL_RADIUS = 0.33;
-const WHEEL_WIDTH = 0.3;
-const WHEEL_OFFSET = 0.9; // from the middle of the car to the middle of a wheel
+import {
+  createBody,
+  createWheel,
+  FIN_SIGN,
+  FRONT_WHEEL,
+  REAR_WHEEL,
+  WHEEL_RADIUS,
+  WING_SIGN,
+} from "./carShapes";
+import { drawLivery, drawNumber, drawSponsor } from "./livery";
 
 // Above the body, so the car never hides them.
-const ARROW_HEIGHT = 0.9; // metres
+const ARROW_HEIGHT = 1.15; // metres
 const NEWTONS_PER_METRE = 1500; // of arrow: full front grip is about 3.4 m
 // Radians of tilt per m/s² of acceleration, so 1 g tilts the body about 2°.
 const TILT = 0.004;
@@ -21,13 +23,17 @@ const TRAVEL_SECONDS = 0.3; // the line reaches where the car will be by then
 export interface CarModel {
   /** Positive wheelAngle points the front wheels left, like in the sim. */
   place: (x: number, z: number, heading: number, wheelAngle: number) => void;
+  /** Rolls the wheels for the time since the last frame. */
+  roll: (forwardSpeed: number, dt: number) => void;
   /** Lifts the nose when accelerating and dips it when braking. */
   tilt: (acceleration: number) => void;
   /** Draws each axle's sideways force and the direction the car travels in. */
   showForces: (forces: CarForces) => void;
+  /** Shows or hides the arrows and the travel line. */
+  setArrows: (areVisible: boolean) => void;
 }
 
-/** Adds a box with four wheels, with the axles where the physics has them. */
+/** Adds an open-wheel car, with the axles where the physics has them. */
 export function addCar(
   scene: THREE.Scene,
   axles: { frontAxleDistance: number; rearAxleDistance: number },
@@ -37,40 +43,52 @@ export function addCar(
   const car = new THREE.Group();
   scene.add(car);
 
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(BODY.width, BODY.height, BODY.length),
-    new THREE.MeshStandardMaterial({ color: "tomato" }),
-  );
-  body.position.y = GROUND_CLEARANCE + BODY.height / 2;
-  body.castShadow = true;
-  body.receiveShadow = true;
+  const materials = createMaterials();
+  const add = (
+    parent: THREE.Object3D,
+    shape: THREE.BufferGeometry,
+    material: THREE.Material,
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(shape, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  // A scene graph: parts inside a group move with it. The body can tilt without
+  // the wheels, and the whole car moves with everything in it.
+  const body = new THREE.Group();
   car.add(body);
+  const shapes = createBody(axles);
+  add(body, shapes.paint, materials.paint);
+  add(body, shapes.carbon, materials.carbon);
+  add(body, shapes.accent, materials.accent);
+  add(body, shapes.dark, materials.dark);
+  add(body, shapes.helmet, materials.accent);
+  add(body, shapes.light, materials.light);
+  addSigns(body);
 
-  const wheelGeometry = new THREE.CylinderGeometry(
-    WHEEL_RADIUS,
-    WHEEL_RADIUS,
-    WHEEL_WIDTH,
-    24,
-  );
-  // A cylinder is created standing up, so tip it over to roll forwards.
-  wheelGeometry.rotateZ(Math.PI / 2);
-  const wheelMaterial = new THREE.MeshStandardMaterial({ color: "#1c1c1c" });
-
-  function addWheel(x: number, z: number): THREE.Mesh {
-    const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
-    wheel.position.set(x, WHEEL_RADIUS, z);
-    wheel.castShadow = true;
-    wheel.receiveShadow = true;
-    car.add(wheel);
-    return wheel;
+  function addWheels(z: number, size: { width: number; offset: number }) {
+    const { tyre, rim, ring } = createWheel(size.width);
+    return [1, -1].map((side) => {
+      const wheel = new THREE.Group();
+      add(wheel, tyre, materials.rubber);
+      add(wheel, rim, materials.metal);
+      add(wheel, ring, materials.ring);
+      wheel.position.set(side * size.offset, WHEEL_RADIUS, z);
+      // Steer first and then roll. In the usual order a turned wheel wobbles.
+      wheel.rotation.order = "YXZ";
+      car.add(wheel);
+      return wheel;
+    });
   }
+  const frontWheels = addWheels(axles.frontAxleDistance, FRONT_WHEEL);
+  const wheels = [...frontWheels, ...addWheels(-axles.rearAxleDistance, REAR_WHEEL)];
 
-  const frontWheels = [
-    addWheel(WHEEL_OFFSET, axles.frontAxleDistance),
-    addWheel(-WHEEL_OFFSET, axles.frontAxleDistance),
-  ];
-  addWheel(WHEEL_OFFSET, -axles.rearAxleDistance);
-  addWheel(-WHEEL_OFFSET, -axles.rearAxleDistance);
+  // Everything that explains the physics, so that it can be hidden together.
+  const explanation = new THREE.Group();
+  car.add(explanation);
 
   const frontArrow = addArrow(FRONT_COLOUR, axles.frontAxleDistance);
   const rearArrow = addArrow(REAR_COLOUR, -axles.rearAxleDistance);
@@ -78,7 +96,7 @@ export function addCar(
   function addArrow(colour: string, z: number): Arrow {
     const arrow = createArrow(colour);
     arrow.object.position.set(0, ARROW_HEIGHT, z);
-    car.add(arrow.object);
+    explanation.add(arrow.object);
     return arrow;
   }
 
@@ -91,7 +109,7 @@ export function addCar(
     new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
   );
   travelLine.position.y = ARROW_HEIGHT;
-  car.add(travelLine);
+  explanation.add(travelLine);
 
   function showForces(forces: CarForces): void {
     // In the car's own directions +X is left, which is also what a positive
@@ -105,6 +123,19 @@ export function addCar(
     travelLine.visible = length > 0.1; // a car standing still goes nowhere
     travelLine.scale.z = length;
     travelLine.rotation.y = Math.atan2(leftSpeed, forwardSpeed);
+  }
+
+  function setArrows(areVisible: boolean): void {
+    explanation.visible = areVisible;
+  }
+
+  let rolled = 0; // radians
+
+  function roll(forwardSpeed: number, dt: number): void {
+    // One radian of turning moves the car by one wheel radius. The whole turns
+    // are thrown away, because a very large number would lose precision.
+    rolled = (rolled + (forwardSpeed / WHEEL_RADIUS) * dt) % (2 * Math.PI);
+    for (const wheel of wheels) wheel.rotation.x = rolled;
   }
 
   function tilt(acceleration: number): void {
@@ -125,5 +156,67 @@ export function addCar(
     for (const wheel of frontWheels) wheel.rotation.y = wheelAngle;
   }
 
-  return { place, tilt, showForces };
+  return { place, roll, tilt, showForces, setArrows };
+}
+
+function createMaterials() {
+  return {
+    paint: new THREE.MeshPhysicalMaterial({
+      map: drawLivery(),
+      metalness: 0.15,
+      roughness: 0.35,
+      clearcoat: 1, // a layer of varnish, which has its own sharp reflection
+      clearcoatRoughness: 0.05,
+    }),
+    // Both sides, because the floor and the wings are thin.
+    carbon: new THREE.MeshStandardMaterial({
+      color: "#15171c",
+      roughness: 0.4,
+      side: THREE.DoubleSide,
+    }),
+    accent: new THREE.MeshPhysicalMaterial({
+      color: "#dfe4ee",
+      roughness: 0.3,
+      clearcoat: 1,
+    }),
+    dark: new THREE.MeshStandardMaterial({ color: "#050608", roughness: 0.8 }),
+    rubber: new THREE.MeshStandardMaterial({ color: "#1b1c1f", roughness: 0.9 }),
+    metal: new THREE.MeshStandardMaterial({
+      color: "#8b919e",
+      metalness: 1,
+      roughness: 0.3,
+    }),
+    ring: new THREE.MeshStandardMaterial({ color: "#19c8ff", roughness: 0.7 }),
+    light: new THREE.MeshStandardMaterial({
+      color: "#400000",
+      emissive: "#ff0010",
+      emissiveIntensity: 1,
+    }),
+  };
+}
+
+/** The number on both sides of the fin, and the name on the rear wing. */
+function addSigns(body: THREE.Group): void {
+  function addSign(
+    picture: THREE.Texture,
+    { width, height }: { width: number; height: number },
+  ): THREE.Mesh {
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      // A cut-out instead of real transparency, which is slower.
+      new THREE.MeshStandardMaterial({ map: picture, alphaTest: 0.5 }),
+    );
+    body.add(sign);
+    return sign;
+  }
+
+  const number = drawNumber();
+  for (const side of [1, -1]) {
+    const sign = addSign(number, FIN_SIGN);
+    sign.position.set(side * FIN_SIGN.x, FIN_SIGN.y, FIN_SIGN.z);
+    sign.rotation.y = (side * Math.PI) / 2; // each faces its own way: not mirrored
+  }
+  const sponsor = addSign(drawSponsor(), WING_SIGN);
+  sponsor.position.set(0, WING_SIGN.y, WING_SIGN.z);
+  sponsor.rotation.y = Math.PI; // towards the camera behind the car
 }

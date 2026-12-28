@@ -17,6 +17,7 @@ const SLOWEST_OF = 5; // seconds, long enough to notice the number
 const BAR_LENGTH = 12; // characters, for an axle that carries the whole car
 
 export interface DebugPanel {
+  isVisible: () => boolean;
   /** Call once per physics step. */
   countStep: () => void;
   /** Call once per drawn frame. */
@@ -108,7 +109,7 @@ export function createDebugPanel(
     ].join("\n");
   }
 
-  return { countStep: steps.tick, update };
+  return { isVisible: () => !overlay.hidden, countStep: steps.tick, update };
 }
 
 /** The rows that say where on the track the car is. */

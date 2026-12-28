@@ -6,7 +6,7 @@ engine or game framework.
 
 ![A box-shaped car seen from above, spinning, with arrows for its tyre forces](docs/phase-1.gif)
 
-It is at an early stage. The car still looks like a box, but it drives like a
+It is at an early stage. The car is made of simple shapes, but it drives like a
 car: tyres that slide, weight that shifts, and an engine with six gears. In the picture, the arrows show the sideways force of the front (blue) and
 rear (orange) tyres. The white line shows where the car is really going.
 
@@ -37,7 +37,7 @@ Then open the address it prints, usually http://localhost:5173.
 | A, D or Left, Right | Steer |
 | R | Back to the start |
 | C | Switch between the chase and top-down cameras |
-| Backtick (`` ` ``) | Show or hide the debug panel and the tuning sliders |
+| Backtick (`` ` ``) | Show or hide the debug panel, the tuning sliders and the force arrows |
 | L | Show or hide the light panel: night or day, sun, sky and exposure |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
