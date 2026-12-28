@@ -15,6 +15,7 @@ import { addCones } from "./render/cones";
 import { createView } from "./render/scene";
 import { addTrack } from "./render/track";
 import { addTrackside, type Trackside } from "./render/trackside";
+import { addTyreEffects } from "./render/tyreEffects";
 import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
@@ -64,6 +65,7 @@ const cameraSettings = { ...cameraData }; // its sliders change this copy
 const view = createView(document.body, cameraSettings, isPractice);
 createCameraPanel(document.body, cameraSettings);
 const car = addCar(view.scene, params);
+const tyreEffects = addTyreEffects(view.scene, params);
 
 let trackside: Trackside | undefined;
 if (isPractice) {
@@ -76,6 +78,7 @@ if (isPractice) {
 createLightPanel(document.body, structuredClone(lightData), (daylight) => {
   view.setDaylight(daylight);
   trackside?.setNight(daylight.isNight);
+  tyreEffects.setNight(daylight.isNight);
 });
 const sound = createSoundPlayer(soundData);
 const hud = createHud(document.body, params.shiftUpRpm);
@@ -100,6 +103,7 @@ function reset(): void {
   current = start;
   laps = restartLap(laps);
   view.snapCamera();
+  tyreEffects.lift();
 }
 
 function step(dt: number): void {
@@ -153,8 +157,18 @@ function render(alpha: number, frameTime: number): void {
     { x, z, heading, forwardSpeed, leftSpeed, acceleration, isOnKerb },
     frameTime,
   );
+
+  const { vx, vz } = current;
+  const speed = Math.hypot(vx, vz);
+  const slideOf = (axle: "front" | "rear") => ({
+    slide: squealLevel(forces[axle].slip, speed),
+    isOnGrass: surfaces?.[axle] === "grass",
+  });
+  const front = slideOf("front");
+  const rear = slideOf("rear");
+  tyreEffects.update({ x, z, heading, vx, vz, front, rear }, frameTime);
   view.render();
-  const speed = Math.hypot(current.vx, current.vz);
+
   hud.update({
     speedKmh: toKmh(speed),
     gear: current.gear,
@@ -166,15 +180,11 @@ function render(alpha: number, frameTime: number): void {
   lapTimes?.update(laps);
   miniMap?.update({ x, z }, locate(track, { x, z }).distance / track.length);
 
-  const slip = Math.max(
-    Math.abs(forces.front.slip),
-    Math.abs(forces.rear.slip),
-  );
   sound.update({
     rpm: forces.rpm,
     // The engine goes quiet for a moment during a gear shift.
     throttle: current.shiftTimer > 0 ? 0 : input.throttle,
-    squeal: squealLevel(slip, speed),
+    squeal: Math.max(front.slide, rear.slide),
   });
   debug.update(current, input, forces, world?.track);
 }
