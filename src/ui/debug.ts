@@ -1,4 +1,4 @@
-import type { CarState } from "../sim/car";
+import type { CarState, ForwardForces } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
 import { createRateMeter } from "./rate";
 import { toDegrees, toKmh } from "./units";
@@ -11,7 +11,11 @@ export interface DebugPanel {
   /** Call once per physics step. */
   countStep: () => void;
   /** Call once per drawn frame. */
-  update: (state: CarState, input: DriverInput) => void;
+  update: (
+    state: CarState,
+    input: DriverInput,
+    forces: ForwardForces,
+  ) => void;
 }
 
 /** Adds the debug panel to the page. The backtick key shows and hides it. */
@@ -31,7 +35,11 @@ export function createDebugPanel(container: HTMLElement): DebugPanel {
   const steps = createRateMeter(AVERAGE_OVER);
   let lastRefresh = -Infinity; // so the first frame fills the panel
 
-  function update(state: CarState, input: DriverInput): void {
+  function update(
+    state: CarState,
+    input: DriverInput,
+    forces: ForwardForces,
+  ): void {
     frames.tick();
 
     const now = performance.now() / 1000;
@@ -48,6 +56,9 @@ export function createDebugPanel(container: HTMLElement): DebugPanel {
       `throttle  ${format(input.throttle, 2)}`,
       `brake     ${format(input.brake, 2)}`,
       `steer     ${format(input.steer, 2)}`,
+      `engine    ${format(forces.engine, 0)} N`,
+      `air drag  ${format(forces.drag, 0)} N`,
+      `total     ${format(forces.total, 0)} N`,
     ].join("\n");
   }
 

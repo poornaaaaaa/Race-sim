@@ -1,9 +1,9 @@
 import carParams from "./data/cars/car01.json";
 import { createKeyboard } from "./input/keyboard";
-import { startLoop } from "./loop";
+import { FIXED_DT, startLoop } from "./loop";
 import { addBox } from "./render/box";
 import { createView } from "./render/scene";
-import { stepCar, type CarState } from "./sim/car";
+import { forwardForces, stepCar, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { lerp } from "./sim/math";
 import { createDebugPanel } from "./ui/debug";
@@ -46,7 +46,11 @@ function render(alpha: number): void {
   // physics state instead would make the box shake on screen.
   view.follow(x, z, heading);
   view.render();
-  debug.update(current, input);
+  debug.update(
+    current,
+    input,
+    forwardForces(current.speed, input, carParams, FIXED_DT),
+  );
 }
 
 startLoop(step, render);
