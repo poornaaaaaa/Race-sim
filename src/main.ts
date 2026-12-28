@@ -1,5 +1,6 @@
 import { squealLevel } from "./audio/pitch";
 import { createSoundPlayer } from "./audio/player";
+import cameraData from "./data/camera.json";
 import carParams from "./data/cars/car01.json";
 import lightData from "./data/light.json";
 import practiceArea from "./data/practice.json";
@@ -17,7 +18,12 @@ import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { buildTrack } from "./sim/track/track";
-import { groundUnder, stepWorld, type World } from "./sim/world";
+import {
+  groundUnder,
+  stepWorld,
+  surfacesUnder,
+  type World,
+} from "./sim/world";
 import { chooseTrack } from "./tracks";
 import { createDebugPanel } from "./ui/debug";
 import { createLightPanel } from "./ui/lightPanel";
@@ -38,7 +44,7 @@ let previous = start;
 let current = start;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
-const view = createView(document.body, isPractice);
+const view = createView(document.body, cameraData, isPractice);
 const car = addCar(view.scene, params);
 
 let trackside: Trackside | undefined;
@@ -65,6 +71,7 @@ function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.
   previous = start;
   current = start;
+  view.snapCamera();
 }
 
 function step(dt: number): void {
@@ -76,7 +83,7 @@ function step(dt: number): void {
   debug.countStep();
 }
 
-function render(alpha: number): void {
+function render(alpha: number, frameTime: number): void {
   const x = lerp(previous.x, current.x, alpha);
   const z = lerp(previous.z, current.z, alpha);
   const heading = lerp(previous.heading, current.heading, alpha);
@@ -96,7 +103,13 @@ function render(alpha: number): void {
 
   // The camera uses the same blended values as the car. Following the raw
   // physics state instead would make the car shake on screen.
-  view.follow(x, z, heading);
+  const { forwardSpeed, leftSpeed } = forces;
+  const surfaces = world && surfacesUnder(current, params, world.track);
+  const isOnKerb = surfaces?.front === "kerb" || surfaces?.rear === "kerb";
+  view.follow(
+    { x, z, heading, forwardSpeed, leftSpeed, acceleration, isOnKerb },
+    frameTime,
+  );
   view.render();
   const slip = Math.max(
     Math.abs(forces.front.slip),

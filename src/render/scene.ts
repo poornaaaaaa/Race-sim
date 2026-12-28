@@ -1,11 +1,19 @@
 import * as THREE from "three";
+import {
+  createChaseCamera,
+  FIELD_OF_VIEW,
+  type CameraSettings,
+  type CameraTarget,
+} from "./chaseCamera";
 import { addDaylight, type Daylight } from "./daylight";
 
 /** What the rest of the app needs in order to add objects and draw them. */
 export interface View {
   scene: THREE.Scene;
-  /** Points the camera at an object at (x, z) that faces heading. */
-  follow: (x: number, z: number, heading: number) => void;
+  /** Moves the camera after the car. dt is the time since the last frame. */
+  follow: (car: CameraTarget, dt: number) => void;
+  /** Puts the camera straight behind the car, without a smooth turn. */
+  snapCamera: () => void;
   /** Switches between the chase camera and the top-down one. */
   toggleCamera: () => void;
   /** Changes the time of day. */
@@ -19,18 +27,21 @@ const GROUND_BY_DAY = "#4a5a4a";
 const GROUND_BY_NIGHT = "#0c0e18"; // the floodlights do not reach it
 const GRID_SQUARE = 5; // metres, so the 5 m car is exactly one square long
 
-const CHASE_DISTANCE = 10; // metres behind the car
-const CHASE_HEIGHT = 4; // metres above the ground
 const TOP_DOWN_HEIGHT = 40; // metres above the ground
 
 /** The grid shows speed and position in a place with nothing else to see. */
-export function createView(container: HTMLElement, hasGrid: boolean): View {
+export function createView(
+  container: HTMLElement,
+  cameraSettings: CameraSettings,
+  hasGrid: boolean,
+): View {
   const scene = new THREE.Scene();
 
   // Field of view in degrees, aspect ratio, then the nearest and farthest
   // distances (in metres) that get drawn. resize() sets the real aspect ratio.
   // A nearest distance much below 0.5 makes the road flicker far away.
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1000);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 1000);
+  const chase = createChaseCamera(cameraSettings);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);
@@ -50,24 +61,25 @@ export function createView(container: HTMLElement, hasGrid: boolean): View {
     isTopDown = !isTopDown;
   }
 
-  function follow(x: number, z: number, heading: number): void {
+  function follow(car: CameraTarget, dt: number): void {
+    // Also from above, so that it is in the right place when switching back.
+    const view = chase.update(car, dt);
+    camera.fov = isTopDown ? FIELD_OF_VIEW : view.fieldOfView;
+    // The camera caches its projection maths, so it must be told to redo it.
+    camera.updateProjectionMatrix();
+
     if (isTopDown) {
       // Looking straight down, "up" cannot also be the up direction on screen,
       // so use +Z. The view does not turn with the car, which shows its path.
       camera.up.set(0, 0, 1);
-      camera.position.set(x, TOP_DOWN_HEIGHT, z);
-      camera.lookAt(x, 0, z);
+      camera.position.set(car.x, TOP_DOWN_HEIGHT, car.z);
+      camera.lookAt(car.x, 0, car.z);
       return;
     }
 
     camera.up.set(0, 1, 0);
-    // (sin, cos) of the heading points forwards, so subtracting it goes back.
-    camera.position.set(
-      x - Math.sin(heading) * CHASE_DISTANCE,
-      CHASE_HEIGHT,
-      z - Math.cos(heading) * CHASE_DISTANCE,
-    );
-    camera.lookAt(x, 1, z);
+    camera.position.set(view.x, view.y, view.z);
+    camera.lookAt(car.x, 1, car.z);
   }
 
   function render(): void {
@@ -75,24 +87,29 @@ export function createView(container: HTMLElement, hasGrid: boolean): View {
     renderer.render(scene, camera);
   }
 
-  function resize(): void {
+  function setSize(): void {
     // Capped at 2 because sharper than that costs a lot and is hard to see.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     camera.aspect = window.innerWidth / window.innerHeight;
-    // The camera caches its projection maths, so it must be told to redo it.
     camera.updateProjectionMatrix();
-
-    // Resizing clears the canvas, so redraw now to avoid a blank flash.
-    render();
   }
 
-  follow(0, 0, 0);
-  window.addEventListener("resize", resize);
-  resize();
+  setSize();
+  window.addEventListener("resize", () => {
+    setSize();
+    render(); // resizing clears the canvas, so avoid a blank flash
+  });
 
-  return { scene, follow, toggleCamera, setDaylight, render };
+  return {
+    scene,
+    follow,
+    snapCamera: chase.snap,
+    toggleCamera,
+    setDaylight,
+    render,
+  };
 }
 
 function addGround(scene: THREE.Scene): THREE.MeshStandardMaterial {

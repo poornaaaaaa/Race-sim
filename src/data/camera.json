@@ -1,0 +1,9 @@
+{
+  "distance": 10,
+  "height": 4,
+  "turnRate": 6,
+  "slide": 1,
+  "pull": 0.6,
+  "widen": 14,
+  "kerbShake": 0.05
+}

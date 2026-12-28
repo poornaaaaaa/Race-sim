@@ -9,12 +9,13 @@ const MAX_FRAME_TIME = 0.25; // seconds
  * Starts the game loop.
  *
  * step(dt) advances the physics by dt seconds. It runs 0, 1 or many times per
- * drawn frame. render(alpha) draws and runs once per frame. alpha is how far we
- * are towards the next physics step: 0 = just stepped, almost 1 = nearly due.
+ * drawn frame. render(alpha, frameTime) draws and runs once per frame. alpha is
+ * how far we are towards the next physics step: 0 = just stepped, almost 1 =
+ * nearly due. frameTime is the time since the last drawn frame in seconds.
  */
 export function startLoop(
   step: (dt: number) => void,
-  render: (alpha: number) => void,
+  render: (alpha: number, frameTime: number) => void,
 ): void {
   const shouldSkipFrame = createFrameCap();
 
@@ -38,7 +39,7 @@ export function startLoop(
       accumulator -= FIXED_DT;
     }
 
-    render(accumulator / FIXED_DT);
+    render(accumulator / FIXED_DT, frameTime);
   }
 
   requestAnimationFrame(frame);

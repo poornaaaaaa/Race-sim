@@ -200,7 +200,7 @@ latest **LTS** version from blender.org.
 - **Tests:** with rate 6, half a second closes 95% of the gap at 30, 60 and 144
   fps.
 - **Done when:**
-  - [ ] Tests pass, and it feels the same with the 30 fps cap on
+  - [x] Tests pass, and it feels the same with the 30 fps cap on
   - [ ] I can drive fast for five minutes without feeling sick
 
 ## Step 7: HUD
