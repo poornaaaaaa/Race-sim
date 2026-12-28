@@ -21,3 +21,12 @@ export function moveTowards(
   if (Math.abs(gap) <= maxChange) return target;
   return current + Math.sign(gap) * maxChange;
 }
+
+/**
+ * The shortest turn from one angle to another, between -π and π. From 179° to
+ * -179° is a turn of 2°, although subtracting them gives -358°.
+ */
+export function angleBetween(from: number, to: number): number {
+  const difference = to - from;
+  return Math.atan2(Math.sin(difference), Math.cos(difference));
+}
