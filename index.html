@@ -37,17 +37,26 @@
         width: 210px;
         pointer-events: auto; /* the sliders need the mouse */
       }
-      .tuning-panel label {
+      .light-panel {
+        left: auto;
+        right: 262px; /* beside the tuning panel */
+        width: 210px;
+        pointer-events: auto;
+      }
+      .debug-panel button[aria-pressed="true"] {
+        outline: 3px solid #ffb000;
+      }
+      .debug-panel label {
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        margin-bottom: 4px;
+        margin: 4px 0;
       }
-      .tuning-panel input {
+      .debug-panel input {
         width: 100%;
         margin: 2px 0;
       }
-      .tuning-panel button {
+      .debug-panel button {
         width: 100%;
         margin-top: 6px;
         padding: 6px;

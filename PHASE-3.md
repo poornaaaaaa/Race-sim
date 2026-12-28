@@ -28,8 +28,8 @@ sliders until the real ones exist.
 
 ## Before Step 2: Phase 0 must work
 
-- [ ] The box drives, all tests pass, and `phase-0` is tagged on `main`
-- [ ] I am in the `phase-3-look` branch (see PARALLEL.md)
+- [x] The box drives, all tests pass, and `phase-0` is tagged on `main`
+- [x] I am in the `phase-3-look` branch (see PARALLEL.md)
 
 ## Rules for Claude Code
 

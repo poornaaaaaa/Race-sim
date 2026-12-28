@@ -38,6 +38,7 @@ Then open the address it prints, usually http://localhost:5173.
 | R | Back to the start |
 | C | Switch between the chase and top-down cameras |
 | Backtick (`` ` ``) | Show or hide the debug panel and the tuning sliders |
+| L | Show or hide the light panel: time of day, sun, sky and exposure |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
 ## Tuning the car
