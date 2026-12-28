@@ -201,6 +201,7 @@ function addBuildings(scene: THREE.Scene, track: Track): Glow {
   const material = new THREE.MeshStandardMaterial({
     color: "#4a5068",
     roughness: 0.7,
+    map: createFacadeTexture(),
     emissive: "#ffffff",
     emissiveMap: createWindowTexture(random),
   });
@@ -304,6 +305,20 @@ function createGlowTexture(): THREE.Texture {
 
 // The windows of one side of a building. A window is one cell, in pixels.
 const [columns, rows, cell] = [8, 16, 16];
+
+/** Pale walls with dark windows, for the day. */
+function createFacadeTexture(): THREE.Texture {
+  return drawTexture(columns * cell, rows * cell, (pen) => {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, columns * cell, rows * cell);
+    pen.fillStyle = "#6f86a8";
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        pen.fillRect(column * cell + 3, row * cell + 4, cell - 6, cell - 8);
+      }
+    }
+  });
+}
 
 /** A grid of windows. About a third are lit, in a few warm and cool colours. */
 function createWindowTexture(random: () => number): THREE.Texture {
