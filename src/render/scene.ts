@@ -3,11 +3,16 @@ import * as THREE from "three";
 /** What the rest of the app needs in order to add objects and draw them. */
 export interface View {
   scene: THREE.Scene;
+  /** Puts the camera behind an object at (x, z) that faces heading. */
+  follow: (x: number, z: number, heading: number) => void;
   render: () => void;
 }
 
-const GROUND_SIZE = 200; // metres
+const GROUND_SIZE = 2000; // metres
 const GRID_SQUARE = 5; // metres, so the 5 m box is exactly one square long
+
+const CAMERA_DISTANCE = 10; // metres behind the box
+const CAMERA_HEIGHT = 4; // metres above the ground
 
 export function createView(container: HTMLElement): View {
   const scene = new THREE.Scene();
@@ -16,15 +21,22 @@ export function createView(container: HTMLElement): View {
   // Field of view in degrees, aspect ratio, then the nearest and farthest
   // distances (in metres) that get drawn. resize() sets the real aspect ratio.
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
-  // Heading 0 faces +Z, so a negative z puts the camera behind the box.
-  camera.position.set(6, 5, -10);
-  camera.lookAt(0, 0, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);
 
   addGround(scene);
   addLight(scene);
+
+  function follow(x: number, z: number, heading: number): void {
+    // (sin, cos) of the heading points forwards, so subtracting it goes back.
+    camera.position.set(
+      x - Math.sin(heading) * CAMERA_DISTANCE,
+      CAMERA_HEIGHT,
+      z - Math.cos(heading) * CAMERA_DISTANCE,
+    );
+    camera.lookAt(x, 1, z);
+  }
 
   function render(): void {
     renderer.render(scene, camera);
@@ -43,10 +55,11 @@ export function createView(container: HTMLElement): View {
     render();
   }
 
+  follow(0, 0, 0);
   window.addEventListener("resize", resize);
   resize();
 
-  return { scene, render };
+  return { scene, follow, render };
 }
 
 function addGround(scene: THREE.Scene): void {
