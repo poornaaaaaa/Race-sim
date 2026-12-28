@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Track editor</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #1d2126;
+        color: #ffffff;
+        font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      .panel {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        width: 240px;
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        padding: 12px 14px;
+        border-radius: 6px;
+        background: rgb(0 0 0 / 78%);
+      }
+      .panel label {
+        display: block;
+        margin-bottom: 8px;
+      }
+      .panel button,
+      .panel input,
+      .panel select {
+        box-sizing: border-box;
+        width: 100%;
+        margin-bottom: 6px;
+        padding: 5px;
+        font: inherit;
+      }
+      .panel pre {
+        margin: 8px 0 0;
+        font: inherit;
+        white-space: pre-wrap;
+      }
+      #problem {
+        color: #ff8a8a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <label>Track <select id="track"></select></label>
+      <label>Name <input id="name" type="text" /></label>
+      <button id="undo" type="button">Undo</button>
+      <button id="export" type="button">Export JSON</button>
+      <label>Import JSON <input id="import" type="file" accept=".json" /></label>
+      <label>
+        Picture to trace <input id="picture" type="file" accept="image/*" />
+      </label>
+      <label>
+        Picture width (m)
+        <input id="picture-width" type="number" min="10" step="10" value="1000" />
+      </label>
+      <pre id="info"></pre>
+      <pre id="problem" role="status"></pre>
+      <pre>
+Drag a point to move it
+Double-click to add one
+Right-click to delete one
+Drag the ground to pan
+Scroll to zoom</pre
+      >
+    </div>
+    <script type="module" src="/src/editor/editor.ts"></script>
+  </body>
+</html>

@@ -41,6 +41,16 @@ Then open the address it prints, usually http://localhost:5173.
 | L | Show or hide the light panel: time of day, sun, sky and exposure |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
+## Tracks
+
+The game starts on the Harbour Night Circuit, an invented 3.4 km track beside the
+water. Add `/?track=track01` to the address for the short test loop.
+
+**Track editor:** open http://localhost:5173/editor.html. Drag, add and delete
+points, and the road changes as you drag. Corners that are too tight turn red.
+Put an exported file in `src/data/tracks/`, and the game finds it by its file
+name.
+
 ## Tuning the car
 
 The sliders on the right change the car while you drive. **Copy settings as JSON**
@@ -59,8 +69,8 @@ car drives through them, because there are no collisions yet.
 - **Separate simulation:** `src/sim/` works on plain numbers and knows nothing
   about graphics or the keyboard. `src/render/` draws the result with Three.js.
 - **Tracks from a few points:** a track file holds about 14 points. The curve, the
-  road and the grass are all calculated from them. `/track-view.html` draws the
-  curve from above.
+  road and the grass are all calculated from them. The
+  game and the track editor use the same curve.
 - **Repeatable:** the same inputs always give exactly the same drive.
 
 The plan for each stage is in the `PHASE-*.md` files.

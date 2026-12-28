@@ -142,9 +142,9 @@ replaces it in Step 7.
   the editor becomes a right corner in the game.
 - **Tests:** world to screen and back gives the same point, at any zoom.
 - **Done when:**
-  - [ ] I can drag, add and delete points and see the road change as I drag
+  - [x] I can drag, add and delete points and see the road change as I drag
   - [ ] I exported a track, and the game loaded it without a code change
-  - [ ] I made a corner too tight and got the red warning
+  - [x] I made a corner too tight and got the red warning
 - **Tracing a real place:** OpenStreetMap data has a licence. If I trace a track
   from it, the game must show "Map data from OpenStreetMap" with a link to
   openstreetmap.org/copyright, on the menu or credits page. A track I draw
@@ -169,8 +169,8 @@ replaces it in Step 7.
   - The same on the right returns -5 m
   - The distance rises steadily through a lap and starts again at the line
 - **Done when:**
-  - [ ] The overlay shows the right surface as I drive across each edge
-  - [ ] Kerbs appear in the corners and not on the straights
+  - [x] The overlay shows the right surface as I drive across each edge
+  - [x] Kerbs appear in the corners and not on the straights
 
 **STOP. Steps 5 to 7 need Phase 1.** Merge this work into `main` first, then
 bring the finished Phase 1 steps into this branch.
