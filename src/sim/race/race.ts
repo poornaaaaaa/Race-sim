@@ -1,5 +1,6 @@
 import { PARKED, type CarParams, type CarState } from "../car";
 import type { DriverInput } from "../driverInput";
+import { lerp } from "../math";
 import { locate } from "../track/locate";
 import { besideTrack, type Track } from "../track/track";
 import { stepWorld, type World } from "../world";
@@ -194,11 +195,11 @@ function shortestWay(difference: number, { length }: Track): number {
 export interface Standing {
   index: number; // of the racer
   finish?: number;
-  gap?: number; // seconds behind the leader, unknown before the first checkpoint
+  gap?: number; // seconds behind the leader, unknown before the start line
 }
 
 /** Who is where. The first one leads. */
-export function standings({ racers }: Race): Standing[] {
+export function standings({ racers, clock }: Race): Standing[] {
   const order = racers
     .map((racer, index) => ({ racer, index }))
     .sort((a, b) => {
@@ -210,16 +211,27 @@ export function standings({ racers }: Race): Standing[] {
 
   const leader = order[0].racer;
   return order.map(({ racer, index }) => {
-    const { finish, passed } = racer;
+    const { finish, driven } = racer;
     if (finish !== undefined && leader.finish !== undefined) {
       return { index, finish, gap: finish - leader.finish };
     }
-    // Compare the times at the last checkpoint that this car has reached.
-    const last = passed.length - 1;
-    const gap =
-      last < 0 || leader.passed[last] === undefined
-        ? undefined
-        : Math.max(passed[last] - leader.passed[last], 0);
-    return { index, gap };
+    if (driven < 0) return { index };
+    return { index, gap: Math.max(clock - timeAtPlace(leader, driven, clock), 0) };
   });
+}
+
+/**
+ * When a car was at a place that it has already passed. Between two checkpoints
+ * the time is blended, and after the last one it is blended with now.
+ */
+function timeAtPlace(racer: Racer, metres: number, clock: number): number {
+  const index = Math.floor(metres / CHECKPOINT);
+  const from = racer.passed[index];
+  if (from === undefined) return clock;
+  const next = racer.passed[index + 1];
+  const start = index * CHECKPOINT;
+  const end = next === undefined ? racer.driven : start + CHECKPOINT;
+  if (end <= start) return from;
+  const share = Math.min((metres - start) / (end - start), 1);
+  return lerp(from, next ?? clock, share);
 }

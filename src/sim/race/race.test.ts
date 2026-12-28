@@ -165,18 +165,31 @@ describe("standings", () => {
     expect(standings(race)[1].gap).toBeCloseTo(1);
   });
 
-  it("compares the times at the same checkpoint", () => {
+  it("asks how long ago the leader was at the same place", () => {
     const race: Race = {
       clock: 12,
       racers: [
-        { ...racer, driven: 90, passed: [1, 7.5] },
-        { ...racer, driven: 170, passed: [0.5, 6, 9, 11] },
+        { ...racer, driven: 75, passed: [1, 7.5] },
+        { ...racer, driven: 160, passed: [0.5, 6, 9, 11] },
+        { ...racer, driven: 155, passed: [0.6, 6.2, 9.3, 11.8] },
       ],
     };
-    expect(standings(race)).toEqual([
-      { index: 1, gap: 0 },
-      { index: 0, gap: 1.5 },
-    ]);
+    const [first, second, third] = standings(race);
+    expect(first).toEqual({ index: 1, gap: 0 });
+    expect(second.gap).toBeCloseTo(0.5); // halfway between 11 and now
+    expect(third.gap).toBeCloseTo(12 - 7.5); // halfway between 6 and 9
+  });
+
+  it("never shows a car further back with a smaller gap", () => {
+    const rules = rulesFor(harbour, "hard");
+    run(rules, (race) => {
+      const gaps = standings(race).flatMap(({ gap, finish }) =>
+        gap === undefined || finish !== undefined ? [] : [gap],
+      );
+      gaps.slice(1).forEach((gap, i) => {
+        expect(gap).toBeGreaterThanOrEqual(gaps[i] - 1e-9);
+      });
+    });
   });
 
   it("knows no gap on the grid", () => {
