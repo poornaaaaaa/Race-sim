@@ -5,11 +5,14 @@ import { FIXED_DT, startLoop } from "./loop";
 import { addCar } from "./render/carModel";
 import { addCones } from "./render/cones";
 import { createView } from "./render/scene";
-import { PARKED, stepCar } from "./sim/car";
+import { PARKED, stepCar, type CarParams } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
 import { createDebugPanel } from "./ui/debug";
+
+// A copy, because the tuning sliders change it while the car drives.
+const params: CarParams = { ...carParams };
 
 // The two latest physics states. render() draws the car between them.
 let previous = PARKED;
@@ -17,10 +20,10 @@ let current = PARKED;
 let input: DriverInput = { throttle: 0, brake: 0, steer: 0 };
 
 const view = createView(document.body);
-const car = addCar(view.scene, carParams);
+const car = addCar(view.scene, params);
 addCones(view.scene, practiceArea);
 const readInput = createKeyboard({ KeyR: reset, KeyC: view.toggleCamera });
-const debug = createDebugPanel(document.body, carParams);
+const debug = createDebugPanel(document.body, params);
 
 function reset(): void {
   // Both, or the car would be drawn sliding back to the start for one step.
@@ -31,7 +34,7 @@ function reset(): void {
 function step(dt: number): void {
   previous = current;
   input = readInput();
-  current = stepCar(current, input, carParams, dt);
+  current = stepCar(current, input, params, dt);
   debug.countStep();
 }
 
@@ -46,7 +49,7 @@ function render(alpha: number): void {
     current.acceleration,
     alpha,
   );
-  const forces = carForces(current, input, carParams, FIXED_DT);
+  const forces = carForces(current, input, params, FIXED_DT);
 
   car.place(x, z, heading, wheelAngle);
   car.tilt(acceleration);

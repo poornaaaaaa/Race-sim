@@ -18,11 +18,14 @@ const GRID = "rgb(255 255 255 / 14%)";
 
 /**
  * Plots sideways force against slip angle for both axles, with the weight
- * they carry at a steady speed. It calls the same
- * sidewaysForce as the sim, so changing a setting changes the curve. The curve
- * only depends on the settings, so it is drawn once.
+ * they carry at a steady speed. It calls the same sidewaysForce as the sim. The
+ * curve only depends on the settings, so it is not drawn every frame. Returns a
+ * function that draws it again, for when a setting changes.
  */
-export function addTyreGraph(container: HTMLElement, params: CarParams): void {
+export function addTyreGraph(
+  container: HTMLElement,
+  params: CarParams,
+): () => void {
   const canvas = document.createElement("canvas");
   const scale = window.devicePixelRatio;
   canvas.width = WIDTH * scale;
@@ -32,9 +35,17 @@ export function addTyreGraph(container: HTMLElement, params: CarParams): void {
   container.appendChild(canvas);
 
   const context = canvas.getContext("2d");
-  if (!context) return; // the panel still works without its graph
+  if (!context) return () => {}; // the panel still works without its graph
   context.scale(scale, scale);
   context.font = "11px ui-monospace, Menlo, Consolas, monospace";
+
+  const draw = () => drawGraph(context, params);
+  draw();
+  return draw;
+}
+
+function drawGraph(context: CanvasRenderingContext2D, params: CarParams): void {
+  context.clearRect(0, 0, WIDTH, HEIGHT);
 
   const loads = axleLoads(0, params);
   const curves = [

@@ -2,6 +2,7 @@ import type { CarParams, CarState } from "../sim/car";
 import type { DriverInput } from "../sim/driverInput";
 import { GRAVITY, type CarForces } from "../sim/forces";
 import { createRateMeter } from "./rate";
+import { addTuning } from "./tuning";
 import { addTyreGraph } from "./tyreGraph";
 import { toDegrees, toKmh } from "./units";
 
@@ -21,24 +22,35 @@ export interface DebugPanel {
   ) => void;
 }
 
-/** Adds the debug panel to the page. The backtick key shows and hides it. */
+/**
+ * Adds the debug panel to the page, with the tuning sliders on the other side.
+ * The sliders change params. The backtick key shows and hides both.
+ */
 export function createDebugPanel(
   container: HTMLElement,
   params: CarParams,
 ): DebugPanel {
+  const overlay = document.createElement("div");
+  container.appendChild(overlay);
+
   const panel = document.createElement("div");
   panel.className = "debug-panel";
-  container.appendChild(panel);
+  overlay.appendChild(panel);
 
   const text = document.createElement("pre");
   panel.appendChild(text);
-  addTyreGraph(panel, params);
+  const redrawGraph = addTyreGraph(panel, params);
+
+  const tuning = document.createElement("div");
+  tuning.className = "debug-panel tuning-panel";
+  overlay.appendChild(tuning);
+  addTuning(tuning, params, redrawGraph);
 
   window.addEventListener("keydown", (event) => {
     // Some Mac keyboards report a different code for this key, so also accept
     // whichever key types a backtick.
     const isBacktick = event.code === "Backquote" || event.key === "`";
-    if (isBacktick && !event.repeat) panel.hidden = !panel.hidden;
+    if (isBacktick && !event.repeat) overlay.hidden = !overlay.hidden;
   });
 
   const frames = createRateMeter(AVERAGE_OVER);
