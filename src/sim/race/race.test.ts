@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import carParams from "../../data/cars/car01.json";
+import raceData from "../../data/race.json";
+import harbour from "../../data/tracks/harbour.json";
+import loop from "../../data/tracks/track01.json";
+import worldData from "../../data/world.json";
+import { locate } from "../track/locate";
+import { buildTrack, type TrackData } from "../track/track";
+import {
+  createRace,
+  litRedLights,
+  standings,
+  stepRace,
+  type Race,
+  type RaceRules,
+} from "./race";
+import { createRules } from "./setup";
+
+const DT = 1 / 120;
+const RELEASED = { throttle: 0, brake: 0, steer: 0 };
+const PLAYER = raceData.drivers.length; // starts last
+
+function rulesFor(
+  data: TrackData,
+  level: keyof typeof raceData.levels,
+  laps = 1,
+): RaceRules {
+  const world = { track: buildTrack(data), ...worldData };
+  const limits = raceData.levels[level];
+  const { drivers } = raceData;
+  return createRules(world, carParams, drivers, limits, carParams, laps, 1);
+}
+
+/** Runs a race until everybody except the player has finished. */
+function run(rules: RaceRules, watch: (race: Race) => void = () => {}): Race {
+  let race = createRace(rules);
+  const isOver = () =>
+    race.racers.every((r, i) => i === PLAYER || r.finish !== undefined);
+  while (!isOver() && race.clock < 300) {
+    race = stepRace(race, rules, RELEASED, DT);
+    watch(race);
+  }
+  return race;
+}
+
+describe("the start", () => {
+  const rules = rulesFor(loop, "medium");
+
+  it("puts everybody behind the line, on the road and with room between", () => {
+    const { track } = rules.world;
+    const { racers } = createRace(rules);
+    racers.forEach(({ car, driven }, i) => {
+      expect(driven).toBeLessThan(-carParams.length / 2);
+      expect(Math.abs(locate(track, car).offset)).toBeLessThan(5);
+      for (const other of racers.slice(i + 1)) {
+        const gap = Math.hypot(other.car.x - car.x, other.car.z - car.z);
+        expect(gap).toBeGreaterThan(carParams.length);
+      }
+    });
+  });
+
+  it("switches the lights on one by one, and nobody moves before they go out", () => {
+    const seen: number[] = [];
+    let race = createRace(rules);
+    const [{ car }] = race.racers;
+    while (race.clock < 0) {
+      const lights = litRedLights(race, rules);
+      if (lights !== seen.at(-1)) seen.push(lights);
+      expect(race.racers[0].car).toEqual(car);
+      race = stepRace(race, rules, { ...RELEASED, throttle: 1 }, DT);
+    }
+    expect(seen).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(litRedLights(race, rules)).toBe(0);
+  });
+});
+
+describe("the race", () => {
+  // The player never moves away, so the others also have a parked car behind them.
+  it.each([
+    ["easy", harbour],
+    ["medium", harbour],
+    ["hard", harbour],
+    ["easy", loop],
+    ["medium", loop],
+    ["hard", loop],
+  ] as const)("is finished on the road by every %s driver", (level, data) => {
+    const rules = rulesFor(data, level);
+    let widest = 0;
+    const race = run(rules, ({ racers }) => {
+      racers.forEach(({ car, finish }) => {
+        if (finish !== undefined) return;
+        const { offset } = locate(rules.world.track, car);
+        widest = Math.max(widest, Math.abs(offset));
+      });
+    });
+    const finished = race.racers.filter(({ finish }) => finish !== undefined);
+    expect(finished).toHaveLength(raceData.drivers.length);
+    expect(widest).toBeLessThan(data.roadWidth / 2 + data.kerbWidth);
+  });
+
+  it("gets past a car that stands across the road", () => {
+    const rules = rulesFor(loop, "medium");
+    const race = createRace(rules);
+    const { x, z, heading } = rules.world.track.samples[60];
+    const car = { ...race.racers[PLAYER].car, x, z, heading: heading + 1.5 };
+    race.racers[PLAYER] = { ...race.racers[PLAYER], car };
+
+    let now = race;
+    while (now.clock < 120) now = stepRace(now, rules, RELEASED, DT);
+    now.racers.forEach(({ finish }, i) => {
+      if (i !== PLAYER) expect(finish).toBeDefined();
+    });
+  });
+
+  it("is always the same with the same input", () => {
+    const rules = rulesFor(loop, "hard");
+    expect(run(rules)).toEqual(run(rules));
+  });
+
+  it("drives the player's car home after the finish", () => {
+    const rules = rulesFor(loop, "medium");
+    const race = createRace(rules);
+    race.racers[PLAYER] = { ...race.racers[PLAYER], finish: 40 };
+    let now = race;
+    while (now.clock < 10) now = stepRace(now, rules, RELEASED, DT);
+    expect(now.racers[PLAYER].driven).toBeGreaterThan(20);
+    expect(now.racers[PLAYER].finish).toBe(40);
+  });
+});
+
+describe("standings", () => {
+  const rules = rulesFor(loop, "medium");
+  const [racer] = createRace(rules).racers;
+
+  it("puts finished cars first, and then who has driven furthest", () => {
+    const race: Race = {
+      clock: 50,
+      racers: [
+        { ...racer, driven: 900, passed: [1, 5] },
+        { ...racer, driven: 1300, finish: 45 },
+        { ...racer, driven: 1290, finish: 44 },
+        { ...racer, driven: 1000, passed: [1, 4] },
+      ],
+    };
+    expect(standings(race).map(({ index }) => index)).toEqual([2, 1, 3, 0]);
+    expect(standings(race)[1].gap).toBeCloseTo(1);
+  });
+
+  it("compares the times at the same checkpoint", () => {
+    const race: Race = {
+      clock: 12,
+      racers: [
+        { ...racer, driven: 90, passed: [1, 7.5] },
+        { ...racer, driven: 170, passed: [0.5, 6, 9, 11] },
+      ],
+    };
+    expect(standings(race)).toEqual([
+      { index: 1, gap: 0 },
+      { index: 0, gap: 1.5 },
+    ]);
+  });
+
+  it("knows no gap on the grid", () => {
+    expect(standings(createRace(rules))[1].gap).toBeUndefined();
+  });
+});

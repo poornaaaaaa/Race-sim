@@ -1,0 +1,19 @@
+{
+  "lapChoices": [1, 3, 5, 10],
+  "laps": 3,
+  "level": "medium",
+  "levels": {
+    "easy": { "cornering": 6.2, "braking": 6 },
+    "medium": { "cornering": 9, "braking": 8 },
+    "hard": { "cornering": 11.5, "braking": 9.5 }
+  },
+  "lightsOut": { "min": 0.6, "max": 2.6 },
+  "player": { "name": "You", "number": "58", "colour": "#ff5a3c" },
+  "drivers": [
+    { "name": "Quill", "number": "7", "colour": "#ffc933", "skill": 1.05, "lane": -1 },
+    { "name": "Okoro", "number": "24", "colour": "#2f6bff", "skill": 1.02, "lane": 1 },
+    { "name": "Rask", "number": "31", "colour": "#23b26b", "skill": 1, "lane": -2 },
+    { "name": "Lindahl", "number": "66", "colour": "#e9edf6", "skill": 0.97, "lane": 0 },
+    { "name": "Vexley", "number": "90", "colour": "#9460ff", "skill": 0.94, "lane": 2 }
+  ]
+}
