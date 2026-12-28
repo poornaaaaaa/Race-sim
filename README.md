@@ -4,9 +4,12 @@ An open-wheel racing simulation that runs in the browser. It is a learning
 project: the physics, game loop and tools are written by hand, without a physics
 engine or game framework.
 
-![A box driving around a grid, with a debug panel showing its speed](docs/phase-0.gif)
+![A box-shaped car seen from above, spinning, with arrows for its tyre forces](docs/phase-1.gif)
 
-It is at an early stage. Right now the car is a box with four wheels on a flat grid.
+It is at an early stage. The car still looks like a box on a flat grid, but it
+drives like a car: tyres that slide, weight that shifts, and an engine with six
+gears. In the picture, the arrows show the sideways force of the front (blue) and
+rear (orange) tyres. The white line shows where the car is really going.
 
 ## How to run it
 
@@ -34,8 +37,18 @@ Then open the address it prints, usually http://localhost:5173.
 | A, D or Left, Right | Steer |
 | R | Back to the start |
 | C | Switch between the chase and top-down cameras |
-| Backtick (`` ` ``) | Show or hide the debug panel |
+| Backtick (`` ` ``) | Show or hide the debug panel and the tuning sliders |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
+
+## Tuning the car
+
+The sliders on the right change the car while you drive. **Copy settings as JSON**
+copies all settings, ready to paste into `src/data/cars/car01.json`. Reloading
+the page goes back to the saved ones. [TUNING.md](TUNING.md) shows what some
+changes do.
+
+There are cones for a slalom straight ahead and a 40 m circle to the left. The
+car drives through them, because there are no collisions yet.
 
 ## How it works
 

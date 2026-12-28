@@ -292,14 +292,14 @@ This is the hardest step and the most important one. Take several sessions.
 - **Done when:**
   - [ ] I can drive the slalom and the circle without spinning
   - [ ] I can spin the car on purpose, and explain what caused it
-  - [ ] The car drives the same with the 30 fps cap on
+  - [x] The car drives the same with the 30 fps cap on
   - [ ] My final settings are saved in `car01.json`
 
 ## Phase 1 is finished when
 
 - [ ] Every box above is ticked
-- [ ] `npm run build` succeeds, and nothing in `src/sim/` imports Three.js
-- [ ] The README has a new GIF of the car sliding with the force arrows on
+- [x] `npm run build` succeeds, and nothing in `src/sim/` imports Three.js
+- [x] The README has a new GIF of the car sliding with the force arrows on
 - [ ] I can draw the car from above with its forces, without looking at the code
 - [ ] The final commit is tagged `phase-1`
 
