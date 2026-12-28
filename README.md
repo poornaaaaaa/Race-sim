@@ -41,7 +41,7 @@ Then open the address it prints, usually http://localhost:5173.
 | L | Show or hide the light panel: night or day, sun, sky and exposure |
 | M | Sound off and on. It starts at the first key or click |
 | V | Show or hide the camera panel |
-| H | Show or hide the race display |
+| H | Show or hide the race display and the mini-map |
 | F | Cap drawing at 30 fps, to test the game loop (only with `npm run dev`) |
 
 ## Tracks
@@ -61,6 +61,9 @@ gear and turn white just before the car shifts up. The bars along the sides are
 the pedals: brake on the left and throttle on the right.
 
 Open http://localhost:5173/hud-test.html to try the display with sliders.
+
+The mini-map is drawn from the track itself, so every new track has one. The
+bright part is what you have driven of this lap.
 
 ## Sound
 

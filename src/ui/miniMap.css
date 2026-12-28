@@ -1,0 +1,36 @@
+/* The mini-map. The sizes follow the height of the window, like the display. */
+.mini-map {
+  position: fixed;
+  right: 1.25em;
+  bottom: 1.25em;
+  height: 11em;
+  font-size: clamp(12px, 2.1vh, 24px);
+  fill: none;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.mini-map[hidden] {
+  display: none;
+}
+/* A wide dark line under the others keeps the map readable in daylight. */
+.mini-map .edge {
+  stroke: rgb(3 4 12 / 74%);
+  stroke-width: 9;
+}
+.mini-map .road {
+  stroke: #7d84a3;
+  stroke-width: 3;
+}
+.mini-map .driven {
+  stroke: #f4f8ff;
+  stroke-width: 3;
+}
+.mini-map .start {
+  stroke: #f4f8ff;
+  stroke-width: 2;
+}
+.mini-map .car {
+  fill: tomato; /* the colour of the car */
+  stroke: rgb(3 4 12);
+  stroke-width: 1.5;
+}

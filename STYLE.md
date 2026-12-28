@@ -37,4 +37,6 @@ copy of a real place: names, layout, buildings and signs are all invented.
   Only when both sides are full does everything turn white.
 - The pedals follow the sloping sides of the plate. Upright bars next to the speed
   look like the digit 1.
+- The mini-map has no plate. Its dark edge keeps it readable, and the dot has the
+  colour of the car.
 - Lights that are off stay faintly visible, so that you can see how many are left.

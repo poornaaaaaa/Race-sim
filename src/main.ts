@@ -18,6 +18,7 @@ import { PARKED, stepCar, type CarParams, type CarState } from "./sim/car";
 import type { DriverInput } from "./sim/driverInput";
 import { carForces } from "./sim/forces";
 import { lerp } from "./sim/math";
+import { locate } from "./sim/track/locate";
 import { buildTrack } from "./sim/track/track";
 import {
   groundUnder,
@@ -30,6 +31,7 @@ import { createCameraPanel } from "./ui/cameraPanel";
 import { createDebugPanel } from "./ui/debug";
 import { createHud } from "./ui/hud";
 import { createLightPanel } from "./ui/lightPanel";
+import { createMiniMap } from "./ui/miniMap";
 import { toKmh } from "./ui/units";
 
 // A copy, because the tuning sliders change it while the car drives.
@@ -67,11 +69,15 @@ createLightPanel(document.body, structuredClone(lightData), (daylight) => {
 });
 const sound = createSoundPlayer(soundData);
 const hud = createHud(document.body, params.shiftUpRpm);
+const miniMap = world && createMiniMap(document.body, world.track);
 const readInput = createKeyboard({
   KeyR: reset,
   KeyC: view.toggleCamera,
   KeyM: sound.toggleMute,
-  KeyH: hud.toggle,
+  KeyH: () => {
+    hud.toggle();
+    miniMap?.toggle();
+  },
 });
 const assistReverse = createReverseAssist();
 const debug = createDebugPanel(document.body, params);
@@ -128,6 +134,8 @@ function render(alpha: number, frameTime: number): void {
     throttle: input.throttle,
     brake: input.brake,
   });
+
+  miniMap?.update({ x, z }, locate(track, { x, z }).distance / track.length);
 
   const slip = Math.max(
     Math.abs(forces.front.slip),
